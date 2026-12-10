@@ -109,13 +109,36 @@
     border: 1px solid var(--border);
   }
 
-  .log-day.future {
-    background: transparent;
-  }
-
   .log-day.on {
     background: var(--accent);
     border-color: var(--accent);
+  }
+
+  /* The day a project wrapped up. */
+  .log-day.milestone {
+    background: #e0533d;
+    border-color: #e0533d;
+  }
+
+  .log-key {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0 0 8px;
+  }
+
+  .log-key .log-day {
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+
+  .log-note {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0 0 32px;
   }
 
   .log-list {
@@ -177,7 +200,9 @@
 
   <h2 class="log-title">Log</h2>
   <p class="log-count" id="log-count"></p>
-  <div class="log-grid" id="log-grid" aria-label="Days with a doodling session, from day one through the end of the year"></div>
+  <div class="log-grid" id="log-grid" aria-label="Days with a doodling session, from day one through the latest session"></div>
+  <p class="log-key"><span class="log-day milestone"></span>Dec 8: the origami project, Folded Illusions, wrapped up with the final presentation delivered</p>
+  <p class="log-note">Some of the blank days were spent working offline. I'm just too lazy to dig up the evidence.</p>
   <ul class="log-list" id="log-list"></ul>
 </main>
 
@@ -310,28 +335,75 @@
       text: "More reading and thinking about the origami project.",
     },
     {
+      date: '2026-11-21',
+      text: "Pivot day. I tried to get a 3D Bayon temple for the cubism piece, gave up, and switched the subject to Obama, using a 3D scan I found. Lining up his features head-on looked goofy, and so did a few other ideas. What finally worked was borrowing from David Hockney's photo collages: each of the 25 faces is its own snapshot of his head, and they only loosely agree.",
+    },
+    {
+      date: '2026-11-22',
+      text: "A long day on Obama. I loosened the collage with more zooms, angles and rotations, plus a gentle nudge to keep the eyes up top and the mouth below. Then I had a diffusion model paint the head, broke the painting into facets, and built a backdrop from real photos of the flowers in Kehinde Wiley's portrait, since the model kept getting them wrong.",
+    },
+    {
+      date: '2026-11-23',
+      text: "A short morning getting the oil painting step to stop running out of memory. It finally ran, and painted long-haired women over Obama.",
+    },
+    {
+      date: '2026-11-24',
+      text: "Got Obama back by turning the repainting down, and settled on a strength of 0.42, a lucky number. Then I made a labeled sheet to fold, to find out where each face sits on the flat paper.",
+    },
+    {
+      date: '2026-11-26',
+      text: "Started a Buddhist piece with the same-pixels method: the four sights that set Siddhartha on his path, all painted from the pixels of one painting of Manjushri. The first old man looked far too untroubled.",
+    },
+    {
+      date: '2026-11-27',
+      text: "Bigger paintings and better prompts. The sick man took the most tries. I also made a page that moves the pixels one by one, to convince people that the paintings really share them.",
+    },
+    {
+      date: '2026-11-29',
+      text: "The four sights became a paper fortune teller. I folded a labeled sheet, drew where each picture goes, and painted the four noble truths for the inside. The model couldn't manage a blown-out candle, so the end of suffering is now a fire extinguisher.",
+    },
+    {
+      date: '2026-11-30',
+      text: "Finished the fortune teller's sheet, with the eightfold path in Khmer between the paintings, and made the file to print.",
+    },
+    {
+      date: '2026-12-01',
+      text: "A small doodle away from origami: a pixel basketball court where the button you press decides whether the free throw goes in.",
+    },
+    {
+      date: '2026-12-03',
+      text: "Put the three finished pieces on one page, with a video of the fortune teller and almost no text.",
+    },
+    {
+      date: '2026-12-07',
+      text: "Worked out where Obama goes on the flat sheet by reading the labels off a folded copy. Then I made 13 × 19 inch prints of all three pieces and started the slides.",
+    },
+    {
       date: '2026-12-08',
+      milestone: true,
       text: "Presentation week for Folded Illusions. I restyled our slides to feel like a quiet gallery, added a slide that fans out all fifteen pages of our technical writeup to show how much we left out, gave the writeup a night theme and moved it into a Google Doc so the team can edit it. Then I started a proper site for the project: the crane, Cubist Obama and the Buddhist fortune teller, each with tabs for what it is, what inspired it and how we made it, including the eightfold path in Khmer with translations. Then I polished the writing, switched it to Helvetica Neue and put it up here.",
     },
   ];
 
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const sessionDays = new Set(log.map((e) => e.date));
+  const milestones = new Set(log.filter((e) => e.milestone).map((e) => e.date));
 
   document.getElementById('log-count').textContent =
     `${log.length} ${log.length === 1 ? 'session' : 'sessions'} since ${[...sessionDays].sort()[0]}`;
 
-  // Calendar grid: from day one (the first logged session) through Dec 31 of this year,
+  // Calendar grid: from day one (the first logged session) through the latest logged session,
   // filling columns of 7 top to bottom.
   const grid = document.getElementById('log-grid');
   const [y, m, d0] = [...sessionDays].sort()[0].split('-').map(Number);
   const start = new Date(y, m - 1, d0);
-  const today = ymd(new Date());
-  const end = new Date(new Date().getFullYear(), 11, 31);
+  const [ey, em, ed] = [...sessionDays].sort().pop().split('-').map(Number);
+  const end = new Date(ey, em - 1, ed);
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const cell = document.createElement('span');
     const key = ymd(d);
-    cell.className = sessionDays.has(key) ? 'log-day on' : key > today ? 'log-day future' : 'log-day';
+    cell.className = sessionDays.has(key) ? 'log-day on' : 'log-day';
+    if (milestones.has(key)) cell.classList.add('milestone');
     cell.title = key;
     grid.appendChild(cell);
   }
