@@ -4,10 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Folded Illusions</title>
-<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. A CS180 final project.">
+<meta name="description" content="Three sheets of paper whose pictures change when you fold them: a crane, a cubist Obama and a Buddhist fortune teller. Plus a method we built along the way and three experiments that failed. A CS180 final project.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Sans+Khmer:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 <style>
 /* Night gallery: dark blue walls, moonlit ink, one pale-gold accent. Helvetica Neue throughout,
    Moul for the Khmer words as they are printed on the fortune teller. */
@@ -44,11 +47,23 @@ header{padding:clamp(56px,10vw,120px) 0 40px}
 .trio .t{font-size:20px;font-weight:500;letter-spacing:-.01em;margin-top:14px}
 .trio .s{font-size:15px;color:var(--muted)}
 
+/* contents */
+.toc{display:grid;grid-template-columns:repeat(4,minmax(0,max-content));gap:20px clamp(28px,5vw,64px);margin-top:44px;padding-top:24px;border-top:1px solid var(--line);font-size:15.5px}
+.toc .h{font:600 12.5px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.toc ol{list-style:none;padding:0;margin:0}
+.toc li{margin:5px 0}
+.toc a{text-decoration:none;color:var(--ink)}
+.toc .h a{color:inherit}
+.toc a:hover{text-decoration:underline}
+.toc .n{color:var(--muted);display:inline-block;min-width:2.2em}
 /* intro */
 .intro{border-top:1px solid var(--line);padding:56px 0}
 .headsup{font-size:15px;color:var(--muted);border-left:2px solid var(--gold);padding:2px 0 2px 14px;margin-bottom:28px;max-width:720px}
 
 /* pieces */
+.part{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0 0}
+.part h2{font-size:clamp(28px,3.6vw,42px)}
+.part + .piece{border-top:0;padding-top:clamp(32px,4vw,56px)}
 .piece{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0}
 .num{font-size:15px;letter-spacing:.12em;color:var(--gold);margin-bottom:6px}
 .sub{color:var(--muted);font-size:17px;margin-top:10px}
@@ -86,6 +101,9 @@ figcaption{font-size:14.5px;color:var(--muted);margin-top:10px;line-height:1.5}
 ul.tight,ol.tight{padding-left:22px;margin:0 0 16px}
 ul.tight li,ol.tight li{margin:6px 0}
 .note{font-size:15px;color:var(--muted);border-left:2px solid var(--line);padding-left:14px}
+.katex-display{background:var(--plinth);border:1px solid var(--line);border-radius:3px;padding:14px 16px;margin:16px 0 18px !important;overflow-x:auto;overflow-y:hidden}
+.katex{color:var(--ink);font-size:1.02em}
+code{font:14px/1.4 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;color:var(--gold)}
 
 /* the Buddhist terms */
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:22px 0 10px}
@@ -110,6 +128,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
 
 @media(max-width:820px){
   .trio{grid-template-columns:minmax(0,1fr)}
+  .toc{grid-template-columns:repeat(2,minmax(0,1fr))}
   .split{grid-template-columns:minmax(0,1fr)}
   .flow{grid-template-columns:minmax(0,1fr)}
   .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -117,6 +136,59 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   .row.keep{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))}
   td.km{white-space:normal}
 }
+@media print{
+  :root{color-scheme:light;--bg:#fff;--ink:#111;--muted:#555;--line:#d4d4d4;--plinth:#f6f6f6;--gold:#8a6a12}
+  @page{margin:14mm}
+  body{background:#fff;font-size:10.5pt;line-height:1.5}
+  header{padding:0 0 12pt}
+  h1{font-size:40pt}h2{font-size:24pt}h3{font-size:14pt;margin-top:16pt}
+  .wrap{max-width:none;padding:0}
+  [role=tablist]{display:none}
+  [role=tabpanel],[role=tabpanel][hidden]{display:block!important;animation:none}
+  [role=tabpanel]::before{content:attr(data-tab);display:block;font:600 9pt/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-top:1px solid var(--line);padding-top:6pt;margin:18pt 0 8pt}
+  .piece{break-before:page;border-top:0;padding:0}
+  .intro{padding:16pt 0}
+  figure,.flow li,.cards figure,tr,.katex-display,.stats{break-inside:avoid}
+  h2,h3,h4{break-after:avoid}
+  figure{margin:12pt 0}
+  .split figure img,.split > figure{max-width:70%}
+  a{text-decoration:none}
+  footer{padding:16pt 0}
+  .row,.row.keep{grid-template-columns:repeat(var(--n,2),minmax(0,1fr))!important;gap:8pt}
+  .split{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;gap:14pt}
+  .split > figure,.split figure img{max-width:none}
+  .flow{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))!important;gap:6pt}
+  .flow li{padding:8pt;font-size:9pt}
+  .cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .toc{grid-template-columns:repeat(4,minmax(0,max-content))!important}
+  figure img{max-height:8.5cm;width:auto!important;max-width:100%;margin:0 auto}
+  figcaption{font-size:8.5pt}
+  .row figure img,.cards figure img{width:100%!important;max-height:7cm;object-fit:contain}
+  .row figure{min-width:0;overflow:hidden}
+  .col{max-width:none}
+}
+/* Short version */
+.modeline{margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.modebtn{display:inline-flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);color:var(--ink);background:var(--plinth);border:1px solid var(--gold);border-radius:999px;padding:9px 16px 9px 10px;cursor:pointer}
+.modebtn .sw{width:30px;height:18px;border-radius:9px;background:var(--line);position:relative;transition:background .15s}
+.modebtn .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.modebtn[aria-pressed=true] .sw{background:var(--gold)}
+.modebtn[aria-pressed=true] .sw::after{transform:translateX(12px);background:var(--bg)}
+.modebtn:focus-visible,.modepill:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.modepill{display:none;position:fixed;right:16px;bottom:16px;z-index:20;font:14px/1 var(--sans);color:var(--ink);background:var(--plinth);border:1px solid var(--gold);border-radius:999px;padding:10px 14px;cursor:pointer}
+.modepill u{text-decoration-color:var(--gold);text-underline-offset:3px}
+body.succinct .modepill{display:block}
+.brief{display:none}
+body.succinct .brief{display:block}
+body.succinct .piece [role=tablist]{display:none}
+body.succinct .piece [role=tabpanel]:not(.keep){display:none!important}
+body.succinct .piece [role=tabpanel].keep{display:block!important}
+body.succinct [role=tabpanel]::before{display:none!important}
+.brief .howto{border-left:2px solid var(--gold);padding-left:18px;max-width:760px;margin-top:8px}
+.brief .howto h4{margin-top:0}
+.brief figure{margin-top:20px}
+.print-only{display:none}
+@media print{.dm-toggle,.modeline,.modepill,.screen-only{display:none!important}.print-only{display:block!important}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}[role=tabpanel]{animation:none}.trio img{transition:none}}
 </style>
 </head>
@@ -126,9 +198,41 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   <div class="wrap">
     <div class="kicker">CS180 final project · Fall 2026</div>
     <h1>Folded Illusions</h1>
-    <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan</p>
+    <p class="team"><span>Team 7:</span> Rath, Akhil, Krish and Bryan <span class="screen-only"><span>·</span> <a href="https://github.com/rath-hy/folded-illusions">Code on GitHub</a></span></p>
+    <p class="team print-only">Read the full version online: <a href="https://rath-hy.github.io/folded-illusions/">rath-hy.github.io/folded-illusions</a><br>Code: <a href="https://github.com/rath-hy/folded-illusions">github.com/rath-hy/folded-illusions</a></p>
     <p class="tagline">What if we apply diffusion models to origami?</p>
-    <p class="lede">Scroll down to see three of our best pieces. Each piece uses a method we invented, and we couldn’t find anyone who has done this before.</p>
+    <p class="lede">We invented three new ways to make art from folded paper, and made a piece with each. Along the way, we built a “meta” method for working out where the paper goes. And of course, not everything worked, so our failed experiments are here too.</p>
+    <nav class="toc" aria-label="Contents">
+      <div>
+        <div class="h">Start here</div>
+        <ol>
+          <li><a href="#prior-work">Prior work?</a></li>
+          <li><a href="#learned">What we learned</a></li>
+        </ol>
+      </div>
+      <div>
+        <div class="h">Pieces</div>
+        <ol>
+          <li><a href="#crane"><span class="n">I</span>The Land of the Rising Sun</a></li>
+          <li><a href="#obama"><span class="n">II</span>Cubist Obama</a></li>
+          <li><a href="#fortune"><span class="n">III</span>The Fortune Teller</a></li>
+        </ol>
+      </div>
+      <div>
+        <div class="h">Method</div>
+        <ol>
+          <li><a href="#mapping">Where the Paper Goes</a></li>
+        </ol>
+      </div>
+      <div>
+        <div class="h"><a href="#failed">Failed experiments</a></div>
+        <ol>
+          <li><a href="#stories">Folded Stories</a></li>
+          <li><a href="#box">Schrödinger’s Box</a></li>
+          <li><a href="#whale">Maybe-Dick; or, the Whale</a></li>
+        </ol>
+      </div>
+    </nav>
 
   </div>
 </header>
@@ -137,9 +241,14 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
   <div class="wrap">
     <div class="col">
       <p class="headsup">A heads-up: this isn’t AI slop. We wrote the descriptions ourselves and polished them with AI. The inspiration and implementation notes were drafted with AI from our code and notes.</p>
-      <h3 style="margin-top:0">If we may toot our own horn a little</h3>
-      <p>Of the groups that presented on Thursday, ours was the only project you could hold in your hands.</p>
-      <p>It asked for three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
+      <h3 style="margin-top:0">If we may toot our own horn a little…</h3>
+      <p>We set out to make art — and even better, art you could hold in your hands. That took three kinds of skill at once: technical (if a little less of it, thanks to Claude), origami, and an eye for art. We invented our own methods, and every piece had to be curated: the right origami model, the right subject to paint, and achievable prompts. We had to buy origami paper and go to the print shop (spent more than $40 combined!). And since AI models turn out to be surprisingly bad at simulating origami, the finished pieces really are a collaboration between AI and human hands.</p>
+      <p>Also, we got a little ambitious and did more work than we can communicate succinctly.<span class="screen-only"> Below you can toggle between a concise summary and the full write-up.</span></p>
+      <p class="modeline"><button type="button" class="modebtn" aria-pressed="false" data-mode-toggle><span class="sw" aria-hidden="true"></span><span>Short version</span></button></p>
+      <h3 id="prior-work">Prior work?</h3>
+      <p>We were inspired by <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024) and <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.), which use diffusion models to paint pictures that change when you flip, rotate, rearrange or stack them. Our crane’s sampler builds directly on Visual Anagrams. But their tricks need every view to use all of the picture, just moved around. A fold hides most of the paper, turns pieces over and is never exact, so for every model we had to find out where the paper actually goes, then print and fold the result by hand.</p>
+      <p>We couldn’t find anyone who has done this with origami. The closest we know of, <a href="https://arxiv.org/abs/2611.40159">FoldSketch</a> (Utintu et al.), came out as we were wrapping up: line drawings on see-through paper that change after one or two straight folds, not real models on opaque paper.</p>
+      <p class="small muted">What we started from: off-the-shelf diffusion models (DeepFloyd IF, Stable Diffusion XL), Jason Ku’s crease solver Flat-Folder, Visual Anagrams’ sampler, and code written with a lot of help from Claude. What’s ours: the fold maps, the changes to the samplers, every choice of model, subject and prompt, and the printing and folding.</p>
     </div>
   </div>
 </section>
@@ -155,7 +264,7 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <button role="tab" id="crane-implementation-tab" aria-controls="crane-implementation" aria-selected="false" tabindex="-1">Implementation</button>
     </div>
 
-    <div role="tabpanel" id="crane-description" aria-labelledby="crane-description-tab">
+    <div role="tabpanel" class="keep" id="crane-description" aria-labelledby="crane-description-tab">
       <div class="split">
         <figure><img src="img/crane_flat.jpg" alt="The flat sheet: the Tokyo skyline at dusk under sakura" width="1000" height="1000"><figcaption>Flat: an oil painting of the Tokyo skyline at dusk under sakura.</figcaption></figure>
         <div>
@@ -165,7 +274,11 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
             <figure><img src="img/crane_sun.png" alt="The folded crane from one side: a red sun on the wing" width="800" height="608"><figcaption>Folded, one side: the rising sun.</figcaption></figure>
             <figure><img src="img/crane_koi.png" alt="The folded crane from the other side: a koi on the wing" width="800" height="608"><figcaption>Folded, other side: a koi.</figcaption></figure>
           </div>
-          <p class="small muted">The folded views are simulated from the fold map.</p>
+          <p class="small muted">Above: simulated from the fold map. Below: the real print, folded by hand.</p>
+          <div class="row keep">
+            <figure><img src="img/crane_sun_real.jpg" alt="The printed crane held in a hand: a big red sun on the wing" width="900" height="1200"><figcaption>The rising sun, on paper.</figcaption></figure>
+            <figure><img src="img/crane_koi_real.jpg" alt="The printed crane held in a hand, other side: an orange and black koi on the wing" width="900" height="1200"><figcaption>The koi, on paper.</figcaption></figure>
+          </div>
         </div>
       </div>
     </div>
@@ -220,6 +333,13 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       </div>
     </div>
   </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>How it works</h4>
+      <p>For every point you can see on the folded crane, we need to know which point of the flat sheet it is. We computed this <b>fold map</b> from the crease pattern with Jason Ku’s solver Flat-Folder: 76% of the paper ends up hidden inside the crane, and each wing shows about 12%.</p>
+      <p>Our sampler builds on Visual Anagrams. At every step of denoising, it folds the noisy sheet into each view, lets the diffusion model (DeepFloyd IF) clean up each view with its own prompt (a skyline, a red sun, a koi), unfolds the predictions back onto the sheet and averages them. We first tried to hide a fox and an owl in the wings, but anything you can see on the folded crane is already on the flat sheet. So we aimed for ambiguity instead.</p>
+    </div>
+  </div>
 </section>
 
 <!-- ───────────────────────── 2. OBAMA ───────────────────────── -->
@@ -234,13 +354,14 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <button role="tab" id="obama-implementation-tab" aria-controls="obama-implementation" aria-selected="false" tabindex="-1">Implementation</button>
     </div>
 
-    <div role="tabpanel" id="obama-description" aria-labelledby="obama-description-tab">
+    <div role="tabpanel" class="keep" id="obama-description" aria-labelledby="obama-description-tab">
       <div class="split">
         <figure><img src="img/obama_tilt.gif" alt="The finished model tilting from head-on toward each of its three axes" width="360" height="360"><figcaption>Head-on, one portrait. Tilt it, and each family of faces shows him from another side. Rendered from the finished faces.</figcaption></figure>
         <div>
           <p>Obama was the first president to have a 3D portrait made, which made him a natural subject for a sculpture of paper. We didn’t build our 3D model ourselves, but its creator used the same reconstruction techniques we learned in class, rebuilding his head from 125 frames of video.</p>
           <p>The corners around him borrow from Kehinde Wiley’s official portrait: geometrized versions of its flowers, with red chrysanthemums for Chicago, white jasmine for Hawaii and Indonesia, and blue lilies for Kenya.</p>
           <p>Any tessellation could have served as the canvas. We chose a cube tessellation, and a particularly hard one to fold, so hard that we ended up on a Zoom call with its designer while he walked us through it.</p>
+          <figure class="narrow" style="max-width:300px"><img src="img/obama_folded.jpg" alt="The printed cube tessellation, folded by hand, sitting on a desk" width="900" height="1200"><figcaption>The real thing, folded.</figcaption></figure>
         </div>
       </div>
     </div>
@@ -313,6 +434,13 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <figure class="narrow"><img src="img/obama_check.jpg" alt="The original head-on render beside the one read back off the printed sheet" width="1100" height="550"><figcaption>Round trip: the original head-on view (left), and the one read back off the printed sheet (right).</figcaption></figure>
     </div>
   </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>How it works</h4>
+      <p>The model shows 25 faces in three families, each pointing a different way. For every face we searched for a camera angle and zoom on a 3D scan of his head that keeps his outline head-on and puts each feature roughly where it belongs.</p>
+      <p>To make the 25 views agree, we painted the head itself, once: Stable Diffusion XL paints it from seven angles in pointillist oil, and the paintings are projected back onto the 3D model, cut into about 600 flat facets. Every face then photographs the same painted head. The tessellation doesn’t fold flat, so no solver could map it. We folded a sheet with every triangle labeled, photographed it along each axis, and read off where each face lands.</p>
+    </div>
+  </div>
 </section>
 
 <!-- ───────────────────────── 3. FORTUNE TELLER ───────────────────────── -->
@@ -327,13 +455,13 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <button role="tab" id="fortune-implementation-tab" aria-controls="fortune-implementation" aria-selected="false" tabindex="-1">Implementation</button>
     </div>
 
-    <div role="tabpanel" id="fortune-description" aria-labelledby="fortune-description-tab">
+    <div role="tabpanel" class="keep" id="fortune-description" aria-labelledby="fortune-description-tab">
       <div class="split">
         <figure><img src="img/ft_sheet.jpg" alt="The fortune teller's flat sheet: eight paintings and eight Khmer words" width="1200" height="1200"><figcaption>The flat sheet.</figcaption></figure>
         <div>
           <p>Here the technique came first: a way to paint any image out of exactly the pixels of a starting image. Nothing is added and nothing is lost; the same material just takes a new form. Reincarnation is built into the method, which makes it a natural fit for religious art, and for Buddhist art above all.</p>
           <p>Play with the fortune teller and you step through the four sights, then the four noble truths. Between them runs the eightfold path, written in Khmer, Rath’s native language.</p>
-          <figure class="narrow" style="max-width:300px"><img src="img/ft_folded.jpg" alt="The folded fortune teller, open in a hand" width="540" height="959"><figcaption>Folded and open.</figcaption></figure>
+          <figure class="narrow" style="max-width:300px"><img src="img/ft_folded.jpg" alt="The printed fortune teller, folded and open in a hand, showing a skeleton and a sleeping figure beside Khmer words" width="900" height="1200"><figcaption>Folded and open.</figcaption></figure>
         </div>
       </div>
     </div>
@@ -427,6 +555,517 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       </div>
     </div>
   </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>How it works</h4>
+      <p>All eight paintings are made of exactly the same pixels: those of one painting of Manjushri, the bodhisattva of wisdom. Stable Diffusion 3.5 Medium paints partway, optimal transport moves its colors toward the source’s, it keeps painting, and a final one-to-one matching snaps every pixel to a source pixel, each used exactly once.</p>
+      <p>Outside are the four sights that set the Buddha on his path: an old man, a sick man, a dead man and an ascetic. Inside are the four noble truths, and between them the eightfold path, in Khmer. Most of the work was prompting: the model can’t count, or draw a candle without a flame.</p>
+    </div>
+    <h3 style="margin-top:36px">Outside: the four sights</h3>
+    <div class="cards">
+        <figure><img loading="lazy" src="img/old_man.jpg" alt="Painting: an old man bent over a cane" width="700" height="700"><div class="en">An old man</div><div class="pi">jiṇṇa</div><div class="why">Everyone ages.</div></figure>
+        <figure><img loading="lazy" src="img/sick_man.jpg" alt="Painting: a sick man lying on a mat" width="700" height="700"><div class="en">A sick man</div><div class="pi">byādhita</div><div class="why">Everyone falls ill.</div></figure>
+        <figure><img loading="lazy" src="img/dead_man.jpg" alt="Painting: a dead man on bare ground" width="700" height="700"><div class="en">A dead man</div><div class="pi">mata</div><div class="why">Everyone dies.</div></figure>
+        <figure><img loading="lazy" src="img/ascetic.jpg" alt="Painting: an ascetic meditating under a tree" width="700" height="700"><div class="en">An ascetic</div><div class="pi">pabbajita</div><div class="why">There may be a way out.</div></figure>
+      </div>
+    <h3 style="margin-top:28px">Inside: the four noble truths</h3>
+    <div class="cards">
+        <figure><img loading="lazy" src="img/suffering.jpg" alt="Painting: a hut on fire" width="700" height="700"><div class="en">Suffering</div><div class="pi">dukkha</div><div class="km">ទុក្ខ</div><div class="why">Life is unsatisfying, like a house on fire. In the Fire Sermon, the Buddha said that everything is burning.</div></figure>
+        <figure><img loading="lazy" src="img/cause.jpg" alt="Painting: a rooster" width="700" height="700"><div class="en">Its cause</div><div class="pi">samudaya</div><div class="km">សមុទយ</div><div class="why">Suffering comes from craving. The rooster stands for greed at the center of the Tibetan wheel of life.</div></figure>
+        <figure><img loading="lazy" src="img/end.jpg" alt="Painting: a fire extinguisher putting out a fire" width="700" height="700"><div class="en">Its end</div><div class="pi">nirodha</div><div class="km">និរោធ</div><div class="why">Suffering can end. That end is <i>nibbāna</i>, nirvana, which literally means “blowing out”, as a fire goes out.</div></figure>
+        <figure><img loading="lazy" src="img/path.jpg" alt="Painting: the eight-spoked Dharma wheel" width="700" height="700"><div class="en">The path</div><div class="pi">magga</div><div class="km">មគ្គ</div><div class="why">The way to end it is the eightfold path. The Dharma wheel’s eight spokes are its eight parts.</div></figure>
+      </div>
+    <figure class="narrow" style="max-width:420px"><img src="img/manjushri.jpg" alt="A thangka painting of Manjushri seated on a lotus, holding a flaming sword" width="900" height="900" loading="lazy"><figcaption>The source: Manjushri seated on a lotus. Every pixel of all eight paintings comes from this image. Image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, F1997.40.6.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ───────────────────────── 4. THE KALEIDOCYCLE ───────────────────────── -->
+
+<section class="piece" id="mapping">
+  <div class="wrap">
+    <div class="num">Method</div>
+    <h2>Where the Paper Goes</h2>
+    <p class="sub">A general way to measure which parts of a folded sheet show from a viewpoint, and where each one lands</p>
+    <div role="tablist" aria-label="Where the Paper Goes">
+      <button role="tab" id="mapping-goal-tab" aria-controls="mapping-goal" aria-selected="true">Description</button>
+      <button role="tab" id="mapping-demo-tab" aria-controls="mapping-demo" aria-selected="false" tabindex="-1">Demonstration</button>
+    </div>
+
+    <div role="tabpanel" id="mapping-goal" aria-labelledby="mapping-goal-tab">
+      <div class="col">
+        <h4>One map behind every piece</h4>
+        <p>Every piece on this page rests on the same kind of map. Choose the surface you want as your canvas and the spot you’ll look at it from. For every point you see from there, which point of the flat sheet is it, and which side of the paper? Which parts of the sheet are hidden? With that map, painting the view and painting the sheet become the same job.</p>
+        <p>We found the map a different way for each piece, and each way worked only for that piece. The goal here was one method that works for any model, folded any way and seen from any angle.</p>
+        <h3>Four ways we found it</h3>
+      </div>
+      <ol class="flow" style="--n:4">
+        <li><b>Computing it.</b>For the crane, a solver works out from the crease pattern where every face lands and which lies on top. It only works for models that fold flat.</li>
+        <li><b>A calibration board.</b>OpenCV’s ChArUco board, a checkerboard with a numbered marker in each white square, folded into the model and photographed. Each marker found says which patch of the sheet that is and how it turned.</li>
+        <li><b>Label sheets.</b>For the cube tessellation and the fortune teller, a sheet with every cell and triangle labeled, folded and photographed. We read the labels to see which pieces of paper make each face.</li>
+        <li><b>Markers on every face.</b>The board’s idea, redesigned around the crease pattern so it works for any model and any angle.</li>
+      </ol>
+
+      <div class="col">
+        <h3>1. Computing it</h3>
+        <p>For the crane, Jason Ku’s solver Flat-Folder works out from the crease pattern where every face lands and which layer lies on top. That works only for models that fold flat, because only then does the crease pattern fix where everything goes. The crane section explains it in full.</p>
+        <h3>2. A calibration board: the Holbein cube</h3>
+        <p>The board’s first real test was an anamorphosis, a picture that only looks right from one spot. We folded the board into Kunihiko Kasahara’s seamless cube and photographed one corner. The three faces in view turned out to be three 50 mm squares meeting at the center of the sheet. Fitting each face to its markers told us exactly where it sat in the photo, so we could print Holbein’s self-portrait skewed into an L. Folded, and seen with one eye from about 18 cm, it straightens out into the portrait. By eye it looked right; we never measured the error.</p>
+      </div>
+      <div class="row" style="--n:3">
+        <figure><img src="img/map_cube_board.jpg" alt="The black-and-white ChArUco board folded into a small cube, photographed from one corner" width="900" height="866"><figcaption>The ChArUco board folded into Kasahara’s cube. Each marker’s number says which patch of the sheet it is.</figcaption></figure>
+        <figure><img src="img/map_cube_print.jpg" alt="The print: a portrait skewed into an L shape in the middle of a white square sheet" width="900" height="900"><figcaption>The print: Holbein’s self-portrait skewed across the three faces that meet at the cube’s corner.</figcaption></figure>
+        <figure><img src="img/map_cube_folded.jpg" alt="The printed cube in a hand: Holbein’s face reads correctly across the three faces of one corner" width="900" height="1200"><figcaption>Folded: from the right corner, the three faces make one face.</figcaption></figure>
+      </div>
+
+      <div class="col">
+        <h3>3. Label sheets</h3>
+        <p>The board has limits. Creases cut its markers in half, a face too small for a whole marker gets none, and its small markers stop reading once the paper is small in the photo or seen at a slant. The cube tessellation and the fortune teller are made of many small faces, so for those we printed label sheets instead and read them by eye. They worked, but only by hand, one model at a time.</p>
+      </div>
+      <div class="row" style="--n:2">
+        <figure><img src="img/obama_labels.jpg" alt="The folded label sheet along one axis, with faces outlined" width="750" height="1000"><figcaption>The cube tessellation’s label sheet, folded and seen along one axis, with the faces we read outlined.</figcaption></figure>
+        <figure><img src="img/map_ft_labels.jpg" alt="A square grid of 64 cells, each split into four tinted triangles labeled A1 to H8, with the creases in purple" width="894" height="900"><figcaption>The fortune teller’s label sheet. Every cell is split into four tinted triangles labeled the right way up, so a folded face shows where it came from and how it turned.</figcaption></figure>
+      </div>
+
+      <div class="col">
+        <h3>4. Markers on every face</h3>
+        <p>The general method combines the board’s automatic reading with the label sheets’ fit to the crease pattern. Fold the model once from a calibration sheet, photograph it in each pose you want to show, and work out which point of the sheet every pixel of each photo comes from. Nothing in it is specific to one model. Given any crease pattern, the pipeline makes the calibration sheet, reads the photos and lays out the picture print. We ran it on a kaleidocycle, a Sonobe assembly and the crane.</p>
+
+        <p><b>The calibration sheet.</b> Every face of the crease pattern gets its own small grid of <a href="https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html">ArUco markers</a>, square codes a computer can find and read in a photo. Each grid is sized to its face and shrunk a little, because folding is never exact, so no marker is cut by a crease, and every marker names its face and its place on it. The back of the paper gets markers too.</p>
+      </div>
+      <figure class="paper narrow"><img src="img/kc_sheet.jpg" alt="One of the two calibration sheets, with three rows of four triangles, four markers on each triangle, and gray glue tabs" width="770" height="680"><figcaption style="color:#555">One of the two calibration sheets. Each row of four triangles folds into one tetrahedron.</figcaption></figure>
+      <div class="col">
+        <p><b>Reading a photo.</b> The software finds every marker, fits each face’s position in the photo from its markers while throwing out misreads, then refines the fit by lining up the face’s whole printed pattern. Where faces overlap, the one whose print matches the photo wins, which is the one in front. In our two photos it read 40 and 46 markers and found every face that showed.</p>
+        <p><b>Painting the print.</b> Running the measured map backwards paints the print: every point of the sheet the photo shows takes the picture’s color there. Color runs a little past what the photo shows, but never across a crease, so a slightly different refold still looks right. Before printing, the software shows the folded print from the photo’s viewpoint as a check.</p>
+      </div>
+      <figure><img src="img/kc_compare.jpg" alt="On the left, the folded calibration sheet in the winter pose. On the right, the predicted look of the folded wreath print from the same spot" width="1200" height="680"><figcaption>Left, the calibration fold photographed in the winter pose. Right, the software’s prediction of the picture print, folded and seen from the same spot.</figcaption></figure>
+      <div class="col">
+        <p><b>Limits.</b> Everything is folded twice, once to calibrate and once for the print, and hand folds never match exactly. A face too steep, glared or shadowed to read gets no picture, and colors aren’t corrected for lighting.</p>
+      </div>
+        </div>
+
+    <div role="tabpanel" id="mapping-demo" aria-labelledby="mapping-demo-tab" hidden>
+      <div class="split">
+        <figure><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" style="max-width:360px"><figcaption>Rolled by hand from winter to spring, then back to winter.</figcaption></figure>
+    </div>
+        <div>
+          <p>To test the method on a model that doesn’t fold flat, we used a kaleidocycle: a ring of six tetrahedra that rolls through itself, bringing a new set of faces to the front each time. Each of its two poses shows 12 of its 24 triangles, never the same ones, so each pose can carry a picture of its own.</p>
+          <p>We put a winter wreath on one pose and a spring wreath on the other, because a wreath is a ring like the model. The subject isn’t the point. The wreaths are there to show that the measured map puts a picture where it should: judged by eye, they line up across the creases to within about a millimeter.</p>
+        </div>
+      </div>
+      <div class="row keep">
+        <figure><img src="img/kc_winter.jpg" alt="The folded kaleidocycle showing a winter wreath with a red bow, a rocking horse, a gingerbread man and pinecones" width="800" height="1067"><figcaption>Winter.</figcaption></figure>
+        <figure><img src="img/kc_spring.jpg" alt="The folded kaleidocycle, rolled one step, showing a wreath of purple tulips" width="800" height="1067"><figcaption>Spring, one roll later.</figcaption></figure>
+      </div>
+      <p class="small muted">These are photos of the real thing, printed and folded by hand.</p>
+    </div>
+  </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>In short</h4>
+      <p>Every piece on this page rests on the same kind of map: where each point of the flat sheet ends up once folded, and whether it shows. We found it a different way each time. We computed it for the crane, read it off folded label sheets for Obama and the fortune teller, and tried a folded calibration board, testing it with a Holbein self-portrait that only looks right from one corner of a cube.</p>
+      <p>The general method puts a grid of machine-readable markers on every face. Fold the sheet, take a photo from where the viewer will stand, and the software works out which part of the paper shows where. It works for models that don’t fold flat: we used it to put a winter wreath on one pose of a kaleidocycle and a spring wreath on the other, and judged by eye they line up across the creases to within about a millimeter.</p>
+    </div>
+    <div class="row" style="--n:2;max-width:640px">
+      <figure><img src="img/map_cube_folded.jpg" alt="The printed cube in a hand: Holbein’s face reads correctly across the three faces of one corner" width="900" height="1200" loading="lazy"><figcaption>The Holbein cube, folded.</figcaption></figure>
+    <figure><img src="img/kc_cycle.gif" alt="The kaleidocycle being rolled by hand, turning from the winter wreath to the spring wreath and back" width="251" height="321" loading="lazy"><figcaption>The real kaleidocycle, rolled from winter to spring and back.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ───────────────────────── 5. FOLDED STORIES ───────────────────────── -->
+
+<!-- ───────────────────────── THE WHALE (worked in simulation, not in print) ───────────────────────── -->
+<section class="part" id="failed">
+  <div class="wrap">
+    <div class="num">Failed experiments</div>
+    <h2>What didn’t work</h2>
+    <p class="sub">Three ideas that didn’t come out, and what each one taught us.</p>
+  </div>
+</section>
+
+<section class="piece" id="stories">
+  <div class="wrap">
+    <div class="num">Failed experiment</div>
+    <h2>Folded Stories</h2>
+    <p class="sub">The crane, extended to stories told across several stages of folding. Clean on screen, but only one story was worth keeping, and none was printed.</p>
+    <div role="tablist" aria-label="Folded Stories">
+      <button role="tab" id="stories-description-tab" aria-controls="stories-description" aria-selected="true">Description</button>
+      <button role="tab" id="stories-implementation-tab" aria-controls="stories-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="stories-examples-tab" aria-controls="stories-examples" aria-selected="false" tabindex="-1">More examples</button>
+    </div>
+
+    <div role="tabpanel" id="stories-description" aria-labelledby="stories-description-tab">
+      <div class="col">
+        <p>The best result: a meadow when flat, a caterpillar at the bird base, a monarch butterfly once it’s a crane.</p>
+      </div>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_monarch_flat.jpg" alt="Final Monarch flat sheet: green meadow with purple wildflowers and ferns" width="512" height="512"><figcaption>Flat: a meadow</figcaption></figure>
+        <figure><img src="img/st_monarch_bird.jpg" alt="Final Monarch bird base: yellow and green striped monarch caterpillar on a stem" width="512" height="512"><figcaption>Bird base: a caterpillar</figcaption></figure>
+        <figure><img src="img/st_monarch_crane.jpg" alt="Final Monarch crane: orange monarch butterfly with black veins" width="512" height="512"><figcaption>Crane: a monarch butterfly</figcaption></figure>
+      </div>
+      <p class="small muted">Simulated from solved fold maps. None of these was printed or folded.</p>
+      <div class="col">
+        <p>The crane tells a two-step story: a flat painting, then two wings that become something else once folded. This experiment pushes the same idea further. Fold a sheet in stages, the way you fold a crane, and let each stage reveal the next part of a story: an egg in a nest when flat, a cracked shell at the bird base, a chick once it’s a crane. It also tries two other models that fold flat, the yakko and the pinwheel.</p>
+        <p>The aim was a general method: choose a model and its stages, write a prompt for each, and get back a sheet that works. The crane’s sampler, used as it was, failed on these folds in four ways. Gray borders bled onto the flat sheet, fold lines printed as seams, large uncut flaps stamped the hidden pictures straight onto the flat sheet, and the upscaling stage added chalky noise. A new sampler fixed most of that. The More examples tab shows its stories painted with the crane’s sampler and with the new one, side by side.</p>
+      </div>
+
+      <p class="note" style="margin-top:18px">All results in this section are simulated from solved fold maps at 512 &times; 512. Want to run it yourself? Our standalone notebook is at <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>) and runs on a T4 GPU.</p>
+
+      <div class="col">
+        <h3>Why it failed</h3>
+        <p>The new sampler made every story cleaner, but cleaner wasn’t enough: of nine stories, only the monarch is one we’d want to fold, and the method isn’t general. We don’t think any method can be. A result worth folding comes from a negotiation between five choices:</p>
+        <ul class="tight">
+          <li><b>The model.</b> The crane cuts its wings into small triangles, which hide a picture well. The pinwheel leaves a quarter of the sheet as one uncut flap, which can’t hide anything.</li>
+          <li><b>The stages.</b> The bird base splits the sheet into two big halves, a poor place to hide a picture. The preliminary base and the bird base share paper, so their pictures fight.</li>
+          <li><b>The parts and angles of each stage.</b> Which flaps you look at, and from where, decide how much paper a picture gets and how it’s cut up.</li>
+          <li><b>The prompts.</b> Saturn’s thin rings broke apart across the crane’s small triangles. A red sun or a koi survives them.</li>
+          <li><b>The method of drawing.</b> The sampler’s settings help, but a setting that hides one view better weakens another.</li>
+        </ul>
+        <p>Change one and the others have to move. The crane worked because all five were chosen together: a model whose wings hide well, subjects bold enough to read at a wing’s size, and a sampler tuned to those wings. That’s why each of our pieces has its own method. A general tool can clean up the output, but it can’t make those choices for you. More in <a href="#learned">What we learned</a>.</p>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="stories-implementation" aria-labelledby="stories-implementation-tab" hidden>
+      <div class="col">
+        <h4>Painting every stage at once</h4>
+        <p>Like the crane’s sampler, this one paints every view at once. At each denoising step it renders the sheet into each stage through that stage’s fold map, asks the model what each view should look like given its own prompt, and maps the predictions back onto the sheet. The crane’s sampler then simply averages them:</p>
+        $$\epsilon_{\text{sheet}} \;=\; \sum_i \alpha_i \, T_i^\top \hat\epsilon_i, \qquad \textstyle\sum_i \alpha_i = 1$$
+        <p>Here $T_i$ is the fold map of view $i$, $\hat\epsilon_i$ is the model’s prediction for that view, and $T_i^\top$ carries it back onto the sheet. The average is only a stand-in for a sheet that satisfies every prompt at once, and on these folds it breaks. The new sampler, still on DeepFloyd IF with no training, changes four things:</p>
+      </div>
+      <ol class="flow" style="--n:4">
+        <li><b>Guidance by flap size.</b>The bigger a view’s largest uncut flap, the more of it shows on the flat sheet. So that view gets weaker guidance, and early on its prompt is blended toward the flat sheet’s.</li>
+        <li><b>Padding and weights.</b>Off-paper pixels are filled with the picture’s own running average instead of flat gray, so no gray border leaks in. Small views get more weight, so the flat sheet doesn’t drown them out.</li>
+        <li><b>Many tries, scored by the model.</b>Several sheets are painted side by side and regularly resampled toward the ones whose folded views match their prompts and whose flat sheet gives nothing away. The diffusion model does the scoring, not CLIP.</li>
+        <li><b>Gentle upscaling.</b>The second stage, from 64 to 256 pixels, runs at low noise, so it sharpens the picture the views agreed on instead of repainting it.</li>
+      </ol>
+      <figure><img src="img/st_fig_star_maps.png" alt="Sheet visibility maps and star-graph topologies for Bird Base plus Crane, Yakko, Pinwheel, and 4-Stage overlap failure" width="1872" height="923"><figcaption>Top: which pixels of the flat sheet each fold shows, solved from the crease patterns. Bottom: how the views share paper, and the size of each fold’s largest uncut flap.</figcaption></figure>
+      <div class="col">
+        <p>Even with all four, a sampler can only make the best of the choices it’s given. The Description tab explains why those choices matter more.</p>
+        <p class="note" style="margin-top:20px">The full sampler is packaged as a standalone notebook at <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>). Pick a preset or enter your own prompts and run all cells on a T4, L4 or A100 GPU.</p>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="stories-examples" aria-labelledby="stories-examples-tab" hidden>
+      <div class="col">
+        <p style="margin-bottom:10px">The first six are the better ones; the last three show the choices going wrong. Each puts the crane’s sampler (top) above the new one (bottom), on the same prompts.</p>
+      </div>
+
+      <h3>Hatching <span class="muted small">· Bird Base + Crane</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (egg in a nest) &middot; 2. Bird Base (cracked eggshell) &middot; 3. Crane (baby chick). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_hatch_base_flat.jpg" alt="Baseline Hatching flat sheet showing white border wash and noise" width="512" height="512"><figcaption>Before &middot; Flat (egg in nest)</figcaption></figure>
+        <figure><img src="img/st_hatch_base_bird.jpg" alt="Baseline Hatching bird base showing a vertical white split through the eggshell" width="512" height="512"><figcaption>Before &middot; Bird Base (cracked shell)</figcaption></figure>
+        <figure><img src="img/st_hatch_base_crane.jpg" alt="Baseline Hatching crane showing a faded speckled yellow chick" width="512" height="512"><figcaption>Before &middot; Crane (baby chick)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_hatch_flat.jpg" alt="Final Hatching flat sheet: blue egg in a straw nest framed by blue flowers" width="512" height="512"><figcaption>After &middot; Flat (egg in nest)</figcaption></figure>
+        <figure><img src="img/st_hatch_bird.jpg" alt="Final Hatching bird base: cracked blue eggshell" width="512" height="512"><figcaption>After &middot; Bird Base (cracked shell)</figcaption></figure>
+        <figure><img src="img/st_hatch_crane.jpg" alt="Final Hatching crane: yellow baby chick among green leaves" width="512" height="512"><figcaption>After &middot; Crane (baby chick)</figcaption></figure>
+      </div>
+
+      <h3>Autumn Sanctuary <span class="muted small">· Yakko Front + Back</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (coastal village) &middot; 2. Yakko Front (red fox) &middot; 3. Yakko Back (crescent moon). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_yakko_base_flat.jpg" alt="Baseline Yakko flat sheet showing white left and right margins" width="512" height="512"><figcaption>Before &middot; Flat (coastal village)</figcaption></figure>
+        <figure><img src="img/st_yakko_base_front.jpg" alt="Baseline Yakko front fold showing a muddy fox" width="512" height="512"><figcaption>Before &middot; Yakko Front (red fox)</figcaption></figure>
+        <figure><img src="img/st_yakko_base_back.jpg" alt="Baseline Yakko back fold showing a washed-out yellow smudge" width="512" height="512"><figcaption>Before &middot; Yakko Back (crescent moon)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_yakko_flat.jpg" alt="Final Yakko flat sheet: twilight coastal village with golden stars in branches" width="512" height="512"><figcaption>After &middot; Flat (coastal village)</figcaption></figure>
+        <figure><img src="img/st_yakko_front.jpg" alt="Final Yakko front fold: seated red fox among cobalt ferns" width="512" height="512"><figcaption>After &middot; Yakko Front (red fox)</figcaption></figure>
+        <figure><img src="img/st_yakko_back.jpg" alt="Final Yakko back fold: golden crescent moon in a starry cobalt sky" width="512" height="512"><figcaption>After &middot; Yakko Back (crescent moon)</figcaption></figure>
+      </div>
+
+
+      <h3>Arctic Aurora <span class="muted small">· Bird Base + Crane (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (arctic fjord &amp; northern lights) &middot; 2. Bird Base (iceberg spire) &middot; 3. Crane (polar bear). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_arctic_base_flat.jpg" alt="Baseline Arctic Aurora flat sheet with bright gray border margins and visible fold seams" width="512" height="512"><figcaption>Before &middot; Flat (arctic fjord)</figcaption></figure>
+        <figure><img src="img/st_arctic_base_bird.jpg" alt="Baseline Arctic Aurora bird base iceberg spire" width="512" height="512"><figcaption>Before &middot; Bird Base (iceberg)</figcaption></figure>
+        <figure><img src="img/st_arctic_base_crane.jpg" alt="Baseline Arctic Aurora crane polar bear" width="512" height="512"><figcaption>Before &middot; Crane (polar bear)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_arctic_flat.jpg" alt="Final Arctic Aurora flat sheet: snowy arctic fjord beneath green and cyan northern lights" width="512" height="512"><figcaption>After &middot; Flat (arctic fjord)</figcaption></figure>
+        <figure><img src="img/st_arctic_bird.jpg" alt="Final Arctic Aurora bird base: jagged cyan and white glacial iceberg spire" width="512" height="512"><figcaption>After &middot; Bird Base (iceberg)</figcaption></figure>
+        <figure><img src="img/st_arctic_crane.jpg" alt="Final Arctic Aurora crane: white polar bear standing on an ice floe" width="512" height="512"><figcaption>After &middot; Crane (polar bear)</figcaption></figure>
+      </div>
+
+      <h3>Monarch Metamorphosis <span class="muted small">· Bird Base + Crane (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (wildflower meadow) &middot; 2. Bird Base (monarch caterpillar) &middot; 3. Crane (monarch butterfly). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_monarch_base_flat.jpg" alt="Baseline Monarch flat sheet showing bright gray border wash" width="512" height="512"><figcaption>Before &middot; Flat (meadow)</figcaption></figure>
+        <figure><img src="img/st_monarch_base_bird.jpg" alt="Baseline Monarch bird base caterpillar" width="512" height="512"><figcaption>Before &middot; Bird Base (caterpillar)</figcaption></figure>
+        <figure><img src="img/st_monarch_base_crane.jpg" alt="Baseline Monarch crane butterfly" width="512" height="512"><figcaption>Before &middot; Crane (butterfly)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_monarch_flat.jpg" alt="Final Monarch flat sheet: green meadow with purple wildflowers and ferns" width="512" height="512"><figcaption>After &middot; Flat (meadow)</figcaption></figure>
+        <figure><img src="img/st_monarch_bird.jpg" alt="Final Monarch bird base: yellow and green striped monarch caterpillar on a stem" width="512" height="512"><figcaption>After &middot; Bird Base (caterpillar)</figcaption></figure>
+        <figure><img src="img/st_monarch_crane.jpg" alt="Final Monarch crane: orange monarch butterfly with black veins" width="512" height="512"><figcaption>After &middot; Crane (butterfly)</figcaption></figure>
+      </div>
+
+      <h3>Sakura Sanctuary <span class="muted small">· Yakko Front + Back (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (cherry blossoms &amp; bridge) &middot; 2. Yakko Front (red-crowned crane) &middot; 3. Yakko Back (rising sun). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_sakura_base_flat.jpg" alt="Baseline Sakura flat sheet with white margin artifacts" width="512" height="512"><figcaption>Before &middot; Flat (blossom valley)</figcaption></figure>
+        <figure><img src="img/st_sakura_base_front.jpg" alt="Baseline Sakura Yakko front red-crowned crane" width="512" height="512"><figcaption>Before &middot; Yakko Front (crane)</figcaption></figure>
+        <figure><img src="img/st_sakura_base_back.jpg" alt="Baseline Sakura Yakko back rising sun" width="512" height="512"><figcaption>Before &middot; Yakko Back (rising sun)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_sakura_flat.jpg" alt="Final Sakura flat sheet: woodblock print of pink cherry blossoms and a vermilion bridge" width="512" height="512"><figcaption>After &middot; Flat (blossom valley)</figcaption></figure>
+        <figure><img src="img/st_sakura_front.jpg" alt="Final Sakura Yakko front: white Japanese red-crowned crane among cherry blossoms" width="512" height="512"><figcaption>After &middot; Yakko Front (crane)</figcaption></figure>
+        <figure><img src="img/st_sakura_back.jpg" alt="Final Sakura Yakko back: vermilion rising sun behind dark cedar branches" width="512" height="512"><figcaption>After &middot; Yakko Back (rising sun)</figcaption></figure>
+      </div>
+
+      <h3>Sunflower Windmill <span class="muted small">· Pinwheel Front + Back (good)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (Dutch sunflower hills) &middot; 2. Pinwheel Front (giant sunflower) &middot; 3. Pinwheel Back (Dutch windmill). Top: the crane’s sampler. Bottom: the new one.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_pinwheel_base_flat.jpg" alt="Baseline Sunflower Windmill flat sheet with white border margins" width="512" height="512"><figcaption>Before &middot; Flat (Dutch hills)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_base_front.jpg" alt="Baseline Sunflower Windmill pinwheel front" width="512" height="512"><figcaption>Before &middot; Pinwheel Front (sunflower)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_base_back.jpg" alt="Baseline Sunflower Windmill pinwheel back" width="512" height="512"><figcaption>Before &middot; Pinwheel Back (windmill)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_pinwheel_flat.jpg" alt="Final Sunflower Windmill flat sheet: folk-art golden Dutch hills with sunflowers and tulips" width="512" height="512"><figcaption>After &middot; Flat (Dutch hills)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_front.jpg" alt="Final Sunflower Windmill pinwheel front: giant golden sunflower with round green-brown center" width="512" height="512"><figcaption>After &middot; Pinwheel Front (sunflower)</figcaption></figure>
+        <figure><img src="img/st_pinwheel_back.jpg" alt="Final Sunflower Windmill pinwheel back: red wooden Dutch windmill with four sails" width="512" height="512"><figcaption>After &middot; Pinwheel Back (windmill)</figcaption></figure>
+      </div>
+
+      <h3>Desert Bloom <span class="muted small">· Pinwheel Front + Back (bad: $25\%$ uncut flap)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (canyon &amp; bell tower) &middot; 2. Pinwheel Front (sunburst blossom) &middot; 3. Pinwheel Back (adobe bell tower). The crane’s sampler stamps a flat orange flower dead center and splits the back tower; the new one keeps the canyon clean and the tower whole, but lowering CFG to avoid a sticker keeps Pinwheel Front looking like canyon rocks instead of a flower.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_desert_base_flat.jpg" alt="Baseline Desert Bloom flat sheet showing an orange flower stamped dead center" width="512" height="512"><figcaption>Before &middot; Flat (flower sticker)</figcaption></figure>
+        <figure><img src="img/st_desert_base_front.jpg" alt="Baseline Desert Bloom pinwheel front orange flower" width="512" height="512"><figcaption>Before &middot; Pinwheel Front (blossom)</figcaption></figure>
+        <figure><img src="img/st_desert_base_back.jpg" alt="Baseline Desert Bloom pinwheel back showing a split adobe tower" width="512" height="512"><figcaption>Before &middot; Pinwheel Back (split tower)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_desert_flat.jpg" alt="Final Desert Bloom flat sheet: terracotta canyon and adobe bell tower" width="512" height="512"><figcaption>After &middot; Flat (canyon)</figcaption></figure>
+        <figure><img src="img/st_desert_front.jpg" alt="Final Desert Bloom pinwheel front: canyon cactus terrace instead of a sunburst blossom" width="512" height="512"><figcaption>After &middot; Pinwheel Front (weak blossom)</figcaption></figure>
+        <figure><img src="img/st_desert_back.jpg" alt="Final Desert Bloom pinwheel back: intact terracotta adobe bell tower" width="512" height="512"><figcaption>After &middot; Pinwheel Back (bell tower)</figcaption></figure>
+      </div>
+
+      <h3>Space Journey <span class="muted small">· Bird Base + Crane (bad: text leak &amp; thin rings)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (river canyon) &middot; 2. Bird Base (space rocket) &middot; 3. Crane (ringed planet Saturn). Pairing “travel poster” with “canyon” leaked literal “CANYON” text into the sky (later fixed in $c_{\text{neg}}$), and Saturn’s thin rings break up across the crane’s six small triangles.</p>
+      <div class="row" style="--n:3">
+        <figure><img src="img/st_space_base_flat.jpg" alt="Baseline Space Journey flat sheet with white border tears and noisy river canyon" width="512" height="512"><figcaption>Before &middot; Flat (river canyon)</figcaption></figure>
+        <figure><img src="img/st_space_base_bird.jpg" alt="Baseline Space Journey bird base rocket" width="512" height="512"><figcaption>Before &middot; Bird Base (rocket)</figcaption></figure>
+        <figure><img src="img/st_space_base_crane.jpg" alt="Baseline Space Journey crane smeared yellow planet" width="512" height="512"><figcaption>Before &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:3;margin-top:16px">
+        <figure><img src="img/st_space_flat.jpg" alt="Final Space Journey flat sheet showing unwanted CANYON poster text across the sky" width="512" height="512"><figcaption>After &middot; Flat (“CANYON” text leak)</figcaption></figure>
+        <figure><img src="img/st_space_bird.jpg" alt="Final Space Journey bird base rocket" width="512" height="512"><figcaption>After &middot; Bird Base (rocket)</figcaption></figure>
+        <figure><img src="img/st_space_crane.jpg" alt="Final Space Journey crane where Saturn's rings dissolve across facets" width="512" height="512"><figcaption>After &middot; Crane (rings lost)</figcaption></figure>
+      </div>
+
+      <h3>Four-Stage Sequence <span class="muted small">· Flat &rarr; Prelim &rarr; Bird &rarr; Crane (bad: $413$-pixel overlap)</span></h3>
+      <p class="small muted" style="margin-bottom:10px"><b>Columns:</b> 1. Flat sheet (river hills) &middot; 2. Preliminary Base (hot air balloon) &middot; 3. Bird Base (rocket) &middot; 4. Crane (Saturn). Preliminary Base and Bird Base share $413$ pixels, breaking the disjoint star graph so the folded views interfere with each other.</p>
+      <div class="row" style="--n:4">
+        <figure><img src="img/st_4stage_base_v0.jpg" alt="Baseline 4-stage flat sheet river landscape" width="512" height="512"><figcaption>Before &middot; Flat (river hills)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v1.jpg" alt="Baseline 4-stage preliminary base hot air balloon" width="512" height="512"><figcaption>Before &middot; Prelim (balloon)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v2.jpg" alt="Baseline 4-stage bird base rocket" width="512" height="512"><figcaption>Before &middot; Bird (rocket)</figcaption></figure>
+        <figure><img src="img/st_4stage_base_v3.jpg" alt="Baseline 4-stage crane Saturn" width="512" height="512"><figcaption>Before &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+      <div class="row" style="--n:4;margin-top:16px">
+        <figure><img src="img/st_4stage_v0.jpg" alt="Final 4-stage flat sheet river landscape" width="512" height="512"><figcaption>After &middot; Flat (river hills)</figcaption></figure>
+        <figure><img src="img/st_4stage_v1.jpg" alt="Final 4-stage preliminary base hot air balloon" width="512" height="512"><figcaption>After &middot; Prelim (balloon)</figcaption></figure>
+        <figure><img src="img/st_4stage_v2.jpg" alt="Final 4-stage bird base degraded by 413-pixel overlap" width="512" height="512"><figcaption>After &middot; Bird (overlap)</figcaption></figure>
+        <figure><img src="img/st_4stage_v3.jpg" alt="Final 4-stage crane degraded" width="512" height="512"><figcaption>After &middot; Crane (Saturn)</figcaption></figure>
+      </div>
+
+      <p class="note" style="margin-top:24px">All images in this section are simulated from solved fold maps. Try it yourself in <a href="https://github.com/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb"><code>fold-map/folded_stories.ipynb</code></a> (<a href="https://colab.research.google.com/github/rath-hy/folded-illusions/blob/main/fold-map/folded_stories.ipynb">open in Colab</a>).</p>
+    </div>
+  </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>What happened</h4>
+      <p>The crane, extended into a story told across several stages of folding. A new sampler painted every stage at once and made every story cleaner, but cleaner wasn’t enough: of nine stories, only this one, a meadow becoming a caterpillar becoming a monarch, is one we’d want to fold. None was printed.</p>
+      <p>Why it failed: a good piece comes from choosing the model, its stages, the views, the prompts and the way of painting together, and no sampler makes up for a bad choice. More in <a href="#learned">What we learned</a>.</p>
+    </div>
+    <div class="row" style="--n:3">
+      <figure><img src="img/st_monarch_flat.jpg" alt="Final Monarch flat sheet: green meadow with purple wildflowers and ferns" width="512" height="512" loading="lazy"><figcaption>Flat: a meadow</figcaption></figure>
+      <figure><img src="img/st_monarch_bird.jpg" alt="Final Monarch bird base: yellow and green striped monarch caterpillar on a stem" width="512" height="512" loading="lazy"><figcaption>Bird base: a caterpillar</figcaption></figure>
+      <figure><img src="img/st_monarch_crane.jpg" alt="Final Monarch crane: orange monarch butterfly with black veins" width="512" height="512" loading="lazy"><figcaption>Crane: a monarch butterfly</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="piece" id="box">
+  <div class="wrap">
+    <div class="num">Failed experiment</div>
+    <h2>Schrödinger’s Box</h2>
+    <p class="sub">A box printed with noise that shows a dead cat or a live one, depending on how you squeeze it</p>
+    <div role="tablist" aria-label="Schrödinger’s Box">
+      <button role="tab" id="box-description-tab" aria-controls="box-description" aria-selected="true">Description</button>
+      <button role="tab" id="box-implementation-tab" aria-controls="box-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="box-problems-tab" aria-controls="box-problems" aria-selected="false" tabindex="-1">What went wrong</button>
+    </div>
+
+    <div role="tabpanel" id="box-description" aria-labelledby="box-description-tab">
+      <div class="col">
+        <p>While working on the crane, we wondered whether two layers of paper could combine into a picture when light shines through them. That became an origami box printed only on the inside, with what looks like static. Squeeze it flat one way and hold it to a light, and two of its walls line up into a dead cat. Squeeze it the other way, and the other two walls show a live one. You can’t do both at once, so the cat is dead or alive depending on how you look.</p>
+        <p>Each wall on its own is pure noise. It gives nothing away about either cat until it lies on top of its partner.</p>
+      </div>
+      <figure><img src="img/schrod_stack.png" alt="Four noise patterns, two of which stack into a dead cat and two into a live cat, each also shown softened" width="1257" height="634"><figcaption>Each pair of walls alone is noise. Stacked, they show the dead cat (top) or the live cat (bottom). The softened version is roughly what you’d see from arm’s length. Simulated.</figcaption></figure>
+    </div>
+
+    <div role="tabpanel" id="box-implementation" aria-labelledby="box-implementation-tab" hidden>
+      <div class="col">
+        <h4>Visual cryptography</h4>
+        <p>There’s no diffusion model here. The trick is visual cryptography (Naor and Shamir, 1994). Every pixel of the picture becomes a 2 × 2 block of printed cells, two clear and two black, in a random arrangement. One wall of a pair gets the same arrangement as its partner where the picture is bright, and the opposite where it’s dark. Light only passes where both layers are clear, so the picture glows on black, while each wall alone looks the same whatever the picture is.</p>
+        <h3>The box</h3>
+        <p>The model is a hinged square box whose side is about a quarter of the sheet’s. On a 200 mm sheet, the most that fits on A4, a wall is about 47 mm across. That leaves each wall 32 × 32 picture pixels, or 64 × 64 cells of 0.74 mm. At that size the walls barely have room for a slip: if two walls are off by a fraction of a cell, the picture loses contrast almost in proportion. The floor and lid carry ordinary pictures, because closing the lid leaves too big a gap between them.</p>
+        <p>Before folding anything, we printed test sheets with both cats at three cell sizes, from a forgiving 1.4 mm down to the box’s real 0.74 mm, to lay on top of each other against a light.</p>
+      </div>
+      <figure class="paper narrow"><img src="img/schrod_test_sheet.jpg" alt="An A4 test sheet with six noise squares: the dead cat and the live cat at three cell sizes, with alignment crosses" width="900" height="1272"><figcaption style="color:#555">One of the two test sheets. Lay it on its partner, line up the crosses and hold both to a light.</figcaption></figure>
+    </div>
+
+    <div role="tabpanel" id="box-problems" aria-labelledby="box-problems-tab" hidden>
+      <div class="col">
+        <h4>It never got past the test sheets</h4>
+        <p>We printed the test sheets and held them to a light, but ordinary printer paper is too opaque to show anything through two layers. The trick needs translucent paper, and we never folded the box.</p>
+        <p>We also planned a better version on Kasahara’s seamless cube, the one from the Holbein test: the floor and lid would make a dead cat seen from above, and the two pairs of walls a live cat and the radioactive source that decides its fate. The hard part is parallax. On a 50 mm cube each pair of walls sits about 50 mm apart, so moving your eye by a millimeter slides the layers against each other. That version was never built either.</p>
+        <p>The idea did come back once. The whale below ends with a strip of clear film that uses the same black-and-clear trick, and that one worked, faintly.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>What happened</h4>
+      <p>An origami box printed on the inside with what looks like static. Squeeze it flat one way and hold it to a light, and two of its walls line up into a dead cat. Squeeze it the other way, and the other two walls show a live one. Each wall alone is pure noise; the trick is visual cryptography, with no diffusion model at all.</p>
+      <p>Why it failed: it worked on screen, but ordinary printer paper is too opaque to show anything through two layers. The box was never folded.</p>
+    </div>
+    <figure class="narrow"><img src="img/schrod_stack.png" alt="Four noise patterns, two of which stack into a dead cat and two into a live cat" loading="lazy"><figcaption>Each pair of walls alone is noise. Stacked, they show the dead cat or the live one. Simulated.</figcaption></figure>
+  </div>
+</section>
+
+<section class="piece" id="whale">
+  <div class="wrap">
+    <div class="num">Failed experiment</div>
+    <h2>Maybe-Dick; or, the Whale</h2>
+    <p class="sub">A see-through sheet that should fold into a hidden whale. It does on screen. It doesn’t in print.</p>
+    <div role="tablist" aria-label="Maybe-Dick; or, the Whale">
+      <button role="tab" id="whale-description-tab" aria-controls="whale-description" aria-selected="true">Description</button>
+      <button role="tab" id="whale-implementation-tab" aria-controls="whale-implementation" aria-selected="false" tabindex="-1">Implementation</button>
+      <button role="tab" id="whale-problems-tab" aria-controls="whale-problems" aria-selected="false" tabindex="-1">What went wrong</button>
+    </div>
+
+    <div role="tabpanel" id="whale-description" aria-labelledby="whale-description-tab">
+      <div class="split">
+        <figure><img src="img/whale_film_flat.jpg" alt="The printed sheet on clear film, held as a diamond on a lit screen: a sailboat at sunset" width="900" height="900"><figcaption>The real print on clear film, flat on a lit screen. The sailboat shows.</figcaption></figure>
+        <div>
+          <p>This one started from the rotation overlays in <a href="https://diffusionillusions.com/">Diffusion Illusions</a>: two printed transparencies that show a new picture when you stack them. We wanted the same trick from a single sheet. Print on see-through paper, fold it, and the sheet stacks on top of itself. Light coming through picks up the print on every layer.</p>
+          <p>Flat, the sheet is a sailboat at sunset. Fold it into an origami whale and hold it up to a light, and the layers are supposed to add up to a whale: the one that was under the boat the whole time.</p>
+          <p>It was also meant to get around a problem from the crane. On normal paper, anything you see on the folded model is sitting on the flat sheet too, so it can’t really be hidden. With light going through several layers, no single layer has to carry the whale.</p>
+          <p>That’s the idea, and in simulation it works. In real life it didn’t. We printed it twice, on vellum and on clear film. Both times the flat sheet showed the sailboat, and the folded whale showed the colours of its top layer and nothing else. The third tab has the photos and what we measured.</p>
+        </div>
+      </div>
+      <figure class="paper"><img src="img/whale_sim.jpg" alt="Three simulated views of the same sheet: a sailboat at sunset when flat, colourful patches when folded with no light behind, and a grey whale with an eye and throat stripes when folded with light behind" width="1300" height="422"></figure>
+      <figcaption style="margin-top:-18px">What the simulation says should happen. Left: flat, with light behind. Middle: folded with no light behind, so only the top layer shows. Right: folded with light behind, with the brightness turned up so it shows on a screen.</figcaption>
+      <figure class="narrow"><img src="img/whale_film_folded.jpg" alt="The clear film print folded into the whale shape on a lit screen, held by a hand: bands of blue, yellow and red, and no whale picture" width="1000" height="778"><figcaption>What actually happened: the film print folded into the whale, on the same screen. Bands of colour, no whale.</figcaption></figure>
+      <p class="small muted">The three-panel row is simulated. The other two pictures are photos of a real print, folded by hand.</p>
+    </div>
+
+    <div role="tabpanel" id="whale-implementation" aria-labelledby="whale-implementation-tab" hidden>
+      <div class="col">
+        <h4>One printed sheet that has to be two pictures</h4>
+        <p>The model is Stable Diffusion 1.5, used as is. Nothing is trained. The only thing we solve for is the printed sheet. All of it ran on a two-core CPU with no GPU, which is why the pictures are 384 pixels wide and each run took about five minutes.</p>
+
+        <h3>Folding on the computer</h3>
+        <p>A fold is a mirror flip across the crease. To draw a folded view, we take each pixel of the view, undo the folds to find every spot of the flat sheet that ends up stacked there, and multiply how much light each of those spots lets through. Every step of that can be differentiated, so we can run it backwards and ask what the sheet has to look like to give a certain folded picture.</p>
+        <p>Real origami doesn’t fold the whole sheet every time. The whale has flaps, and a fin fold moves only one of them. So the simulator keeps the paper as a set of flat pieces, and each piece remembers which folds have moved it.</p>
+        <div class="stats"><div><b>7</b>folds: kite base, head, in half, two fins, tail</div><div><b>2 to 8</b>layers of paper, depending on the spot</div><div><b>3.5</b>layers on average</div></div>
+      </div>
+      <figure class="paper"><img src="img/whale_steps.jpg" alt="An eight-step folding guide for the whale, drawn on the printed sheet, with fold lines and arrows" width="1300" height="827"><figcaption style="color:#555">The folding guide we made to go with the print. Its pictures are simulated.</figcaption></figure>
+
+      <div class="col">
+        <h3>The sampler</h3>
+        <p>Each view gets its own prompt: an oil painting of a small sailboat at sunset for the flat sheet, and an oil painting of a blue whale for the folded one. Then, at every denoising step:</p>
+      </div>
+      <ol class="flow loop" style="--n:4">
+        <li><b>Denoise each view.</b>Stable Diffusion guesses the finished picture for the flat view and for the folded view, each from its own prompt.</li>
+        <li><b>Solve for one sheet.</b>Find the single printed sheet whose flat view and folded view come closest to those two guesses.</li>
+        <li><b>Fold it.</b>Run that sheet through the fold simulator to see what the two views really look like.</li>
+        <li><b>Feed it back.</b>Move each view toward what the sheet can really show, then take the next step.</li>
+      </ol>
+      <div class="col">
+        <p>What it took to get a clean result on screen:</p>
+        <ul class="tight">
+          <li><b>Whale first.</b> Generating both pictures together gave mush. So we generate the whale alone in its folded shape, lock it, and then generate the sailboat around it.</li>
+          <li><b>Hold the sheet as a diamond.</b> Folding the whale in half forces the flat sheet to be mirror-symmetric along one diagonal. Held square, that mirror line cuts diagonally across the scene and smears it. Held as a diamond, it runs straight up the middle, and a sailboat seen head-on is already symmetric.</li>
+          <li><b>Black around the paper.</b> At first the thin parts of the fold rendered as white as the light around them, and the model treated them as background. Making everything outside the paper black fixed that.</li>
+          <li><b>The eye.</b> A teammate said the whale looked goofy. It had a white-ringed eye that seemed to be rolling. We repainted the eye and re-solved only the part of the sheet that lands there, about 1% of it.</li>
+        </ul>
+
+        <h3>Is it the folding or the light?</h3>
+        <p>A teammate asked this about an earlier version that folded into a fox: how much of the hidden picture do you get from folding alone, with no light going through? So we also render the fold with no light behind it, where you see only the top layer, and compare both renders with the picture we were aiming for. For the fox, folding alone already gave most of it (r² of 0.72, against 0.98 with light). For the whale it gives less than half (0.42, against 0.88 with light). So the light is doing real work, but the top layer still gives away more than we wanted.</p>
+        <p class="note">Everything in this tab is simulation. None of these numbers come from a real print. The code, the print files and our photos are in the <a href="https://github.com/rath-hy/folded-illusions/tree/main/see-through">see-through</a> folder.</p>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="whale-problems" aria-labelledby="whale-problems-tab" hidden>
+      <div class="col">
+        <h4>Two real prints, and neither one showed the whale</h4>
+
+        <h3>First print: vellum</h3>
+        <p>We printed the sheet on translucent vellum with an inkjet printer and folded it by hand. Held up to the sky, and on a tablet screen, it was a dark folded shape showing the colours of its top layer.</p>
+      </div>
+      <figure class="narrow" style="max-width:340px"><img src="img/whale_vellum_folded.jpg" alt="The folded vellum whale on a lit tablet screen in a dark room: a dark shape with a few patches of colour, above a row of grey squares" width="800" height="1067"><figcaption>The vellum print, folded, on a lit screen in a dark room. The grey squares at the bottom are there for measuring.</figcaption></figure>
+      <div class="col">
+        <p>The simulator was built on guesses about paper and ink, so after this we measured them. A tablet shows a row of grey squares of known brightness next to the paper. A photo of both tells you how much light the paper lets through, whatever the phone camera does to the picture.</p>
+      </div>
+      <figure class="narrow"><img src="img/whale_calibration.jpg" alt="A tablet in a dark room showing a row of grey squares and three white squares covered by one, two and four layers of blank vellum" width="1000" height="548"><figcaption>Measuring blank vellum: one, two and four layers over a white screen, with grey squares of known brightness above them.</figcaption></figure>
+      <div class="col">
+        <div class="stats"><div><b>52%</b>of the light gets through one layer</div><div><b>23.5%</b>through two</div><div><b>11.8%</b>through four</div></div>
+        <p>Three things were wrong on our side:</p>
+        <ul class="tight">
+          <li><b>The paper.</b> The simulator treated blank vellum as perfectly clear. One layer blocks about half the light.</li>
+          <li><b>The design was far too dark.</b> It makes its greys by stacking strong opposite colours, like blue over yellow. Our renders turned the brightness up so we could see the result, and that hid how little light was left: about half a percent of the light behind it. On the real fold we measured about 1.8%, and some of that is probably glare in the camera.</li>
+          <li><b>Light from the front.</b> With that little coming through, what you see is room light bouncing off the top layer. We think this is the main reason the fold looks like its top layer and nothing else.</li>
+        </ul>
+        <p>The whale is in there, though. Turn our dark-room photo up about 20 times and the stripes on the head and the eye show up where the design put them. The body stays too dark to read.</p>
+      </div>
+      <figure><img src="img/whale_vellum_bright.jpg" alt="On the left, a brightened photo of the folded vellum whale with faint grey stripes and an eye on the head. On the right, the simulated whale" width="1200" height="511"><figcaption>Left: our photo of the vellum whale on a lit screen in a dark room, brightened about 20 times. Right: what the simulation said it would look like.</figcaption></figure>
+
+      <div class="col">
+        <h3>Second print: clear film</h3>
+        <p>Clear film has no white surface for light to bounce off, so we lightened the design a little and had a print shop put it on transparency film. Flat, the sailboat looks good. Folded, there’s still no whale, and this time the problem runs the other way: the film print lets too much light through. In our photo the folded film passes about 22% of the light, where the design counted on the stack dropping to a few percent. The layers never get dark enough to draw anything. We hadn’t measured the print shop’s printer either.</p>
+
+        <h3>What we’d do differently</h3>
+        <p>Measure the paper and the printer first, and put those numbers into the simulator before generating anything. We only measured after the first print had failed. We did try one brighter design for the vellum afterwards. The whale came out about six times brighter in simulation, but the flat sheet had to be printed so pale that the sailboat washed out, and we never printed it.</p>
+
+        <h3>What did work: black and clear</h3>
+        <p>After that we tried the <a href="#box">Schrödinger’s box</a> idea from above, which is visual cryptography (Naor and Shamir, 1994). There are no shades at all. Every cell is black or clear, and light only gets through where two layers are both clear.</p>
+        <p>Ours is one strip of clear film that folds into a square tube, about 6 cm wide and 18 cm tall. Squash it flat one way against a light and you get a sailboat. Squash it the other way and you get a whale’s tail. Each wall of the tube is used in both pictures, and that only works out if both pictures are mirror-symmetric, which is why it’s a tail and not a whole whale. There’s no diffusion model in this one. The two pictures are small silhouettes drawn in code.</p>
+      </div>
+      <figure class="narrow"><img src="img/box_strip.jpg" alt="The printed strip of clear film lying flat on a lit screen: rows of short black bars that look like static" width="1000" height="693"><figcaption>The printed strip, unfolded, on a lit screen. Static.</figcaption></figure>
+      <div class="row">
+        <figure><img src="img/box_sailboat.jpg" alt="Three panels: a photo of the flattened tube that looks like static, an averaged and blurred version showing a rough sailboat, and the intended sailboat silhouette" width="1200" height="565"><figcaption>Squashed one way: sailboat.</figcaption></figure>
+        <figure><img src="img/box_whale_tail.jpg" alt="Three panels: a photo of the flattened tube with a faint Y shape, an averaged and blurred version showing a clear whale tail, and the intended whale tail silhouette" width="1200" height="565"><figcaption>Squashed the other way: whale tail.</figcaption></figure>
+      </div>
+      <p class="small muted" style="margin-top:14px">In each set of three: one real photo, straightened and cropped, with the hand and the weight holding it down covered by grey patches. Then several photos averaged, blurred and with the contrast pushed (10 for the sailboat, 4 for the tail). Then the picture we were going for.</p>
+      <div class="col">
+        <p>It worked, faintly. In the photos the whale tail is about 1.6 to 1.8 times brighter than its background and the sailboat about 1.3 times. We had predicted 3.5. The two layers of film bow apart, so they don’t line up everywhere. Up close a single photo looks like static with a patch of sharper black and white. Averaging and blurring the photos, which is roughly what your eye does from across a room, brings the shapes out. To get those numbers we straightened each photo and nudged the crop until it lined up best with the intended picture, so treat them as rough.</p>
+        <p class="note">Everything in this tab comes from real prints and photos, unless a caption says simulation.</p>
+      </div>
+    </div>
+  </div>
+  <div class="wrap brief">
+    <div class="howto">
+      <h4>What happened</h4>
+      <p>Print on see-through paper, and folding stacks the sheet on top of itself, so light shining through the layers can add up to a new picture. Flat, the sheet is a sailboat at sunset. Folded into a whale and held to a light, it should become the whale that was under the boat the whole time. In simulation, it works.</p>
+      <p>Why it failed: we printed it twice, on vellum and on clear film, and both times the folded whale showed only its top layer. Measuring the paper showed why. One layer of vellum blocks about half the light, and our design let through under 2%, so what you see is room light bouncing off the top layer. Brighten our dark-room photo about 20 times and the whale’s eye does show up, right where the design put it.</p>
+    </div>
+    <figure class="paper"><img src="img/whale_sim.jpg" alt="Three simulated views: a sailboat at sunset when flat, colourful patches when folded with no light behind, and a grey whale when folded with light behind" width="1300" height="422" loading="lazy"><figcaption>The simulation: flat with light behind, folded without light, folded with light.</figcaption></figure>
+  </div>
+</section>
+
+<section class="piece" id="learned">
+  <div class="wrap">
+    <div class="col">
+      <div class="num">Takeaways</div>
+      <h2>What we learned</h2>
+      <p>AI is still pretty bad at origami. The cube tessellation behind <a href="#obama">Cubist Obama</a> is a good example. When we got stuck folding it, we gave Fable and Gemini Neon its <a href="files/cube-tessellation-instructions.pdf">folding instructions</a> and crease pattern, and neither could work out how it folds. (Rath had to hop on a Zoom call with the model’s designer.)</p>
+      <p>Working on <a href="#stories">Folded Stories</a>, we also realized that a good piece comes from carefully choosing the model, its stages, the views, the prompts and the way of painting, all together. The problem resists a general solution like the one we tried to build.</p>
+      <p>Overall, we’re proud that our project is uniquely un-AI-able.</p>
+    </div>
+  </div>
 </section>
 
 <footer>
@@ -435,19 +1074,22 @@ footer ul{padding-left:20px}footer li{margin:5px 0}
       <h3>Credits and sources</h3>
       <ul>
         <li>3D head: <a href="https://sketchfab.com/3d-models/barack-obama-3010d6b0fdd843b397fa9e98437bc22a">“BARACK OBAMA” by louis</a> on Sketchfab, CC BY 4.0.</li>
-        <li>Cube Tessellation designed by Tristan Miller. Crane crease pattern solved with <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a> by Jason Ku.</li>
+        <li>Hans Holbein the Younger’s self-portrait (public domain), on the Holbein cube. Seamless cube designed by Kunihiko Kasahara.</li>
+        <li>Cube Tessellation designed by Tristan Miller (<a href="files/cube-tessellation-instructions.pdf">his folding instructions</a>, shared with permission). Crane, Yakko and Pinwheel crease patterns solved with <a href="https://github.com/origamimagiro/flat-folder">Flat-Folder</a> by Jason Ku.</li>
         <li>Manjushri: image courtesy of the <a href="https://rubinmuseum.org/collection/f1997-40-6/">Rubin Museum of Himalayan Art</a>, object F1997.40.6.</li>
         <li>Annotations on the Kehinde Wiley portrait made with Gemini.</li>
         <li>Kehinde Wiley, <em>Barack Obama</em>, 2018, National Portrait Gallery. Shown for commentary; never given to a model.</li>
         <li>Dharma wheel start image: “Dharma Wheel.svg” by Shazz, Wikimedia Commons, GFDL 1.2 or later.</li>
         <li>Moul typeface, SIL Open Font License.</li>
-        <li>Models: DeepFloyd IF, Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, Stability’s ×4 upscaler, Real-ESRGAN.</li>
+        <li>Models: DeepFloyd IF (M, L and XL), Stable Diffusion XL with ControlNet, Stable Diffusion 3.5 Medium, NVIDIA PixelDiT-1300M (ablation), Stability’s ×4 upscaler, Real-ESRGAN.</li>
+        <li>The whale: Stable Diffusion 1.5 with the TAESD decoder. It started from the rotation overlays in <a href="https://diffusionillusions.com/">Diffusion Illusions</a> (Burgert et al.). The squeeze tube uses visual cryptography (Naor and Shamir, 1994).</li>
         <li>Related work: <a href="https://dangeng.github.io/visual_anagrams/">Visual Anagrams</a> (Geng, Park and Owens, CVPR 2024), Factorized Diffusion, Diffusion Illusions.</li>
       </ul>
       <p>Folded Illusions, CS180 final project, Fall 2026. Team 7: Rath, Akhil, Krish and Bryan.</p>
     </div>
   </div>
 </footer>
+<button type="button" class="modepill" data-mode-toggle aria-pressed="true">Reading the short version · <u>show everything</u></button>
 
 <script>
 // Tabs: click, arrow keys, and a URL hash like #obama-inspiration that opens the right tab.
@@ -480,6 +1122,37 @@ function fromHash() {
   if (tab) { select(tab); tab.closest('section').scrollIntoView(); }
 }
 addEventListener('hashchange', fromHash); fromHash();
+// Short version: a summary per section instead of every tab. Remembered between visits.
+const modeBtns = document.querySelectorAll('[data-mode-toggle]');
+function setShort(on, save) {
+  document.body.classList.toggle('succinct', on);
+  for (const b of modeBtns) if (b.classList.contains('modebtn')) b.setAttribute('aria-pressed', on);
+  if (save) try { localStorage.setItem('fi-short', on ? '1' : '0'); } catch (e) {}
+}
+for (const b of modeBtns) b.addEventListener('click', () => {
+  const on = !document.body.classList.contains('succinct');
+  const y = b.classList.contains('modepill') ? null : b.getBoundingClientRect().top;
+  setShort(on, true);
+  if (y !== null) window.scrollBy(0, b.getBoundingClientRect().top - y);
+});
+try { setShort(new URLSearchParams(location.search).has('short') || localStorage.getItem('fi-short') === '1', false); } catch (e) {}
+
+// For printing: label each panel with its tab's name, since every tab is shown.
+for (const t of document.querySelectorAll('[role=tab]')) document.getElementById(t.getAttribute('aria-controls')).dataset.tab = t.textContent;
+
+// Render LaTeX math only inside the Folded Stories section (#stories) so "$40" in the intro is never touched.
+addEventListener('DOMContentLoaded', () => {
+  const sec = document.getElementById('stories');
+  if (sec && typeof renderMathInElement === 'function') {
+    renderMathInElement(sec, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      throwOnError: false
+    });
+  }
+});
 </script>
 <script src="../menu.js"></script>
 </body>
