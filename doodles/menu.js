@@ -1,24 +1,24 @@
 /* =========================================================
-   Floating site menu for full-screen doodle pages.
-   Include from any page under doodles/ with a relative path:
+   Floating site menu for full-screen project pages.
+   Include from any page under work/ (or the old doodles/) with a relative path:
      <script src="../menu.js"></script>
    Links resolve relative to this file, so it works at any depth.
    ========================================================= */
 (() => {
   const here = document.currentScript.src;
   const site = new URL('../', here);
-  const doodles = new URL('./', here);
+  const work = new URL('work/', site);
 
   const links = [
     ['Home', new URL('index.html', site)],
     ["Lyricist's Lexicon", new URL('lyricists-lexicon.html', site)],
     ['Writing', new URL('writing.html', site)],
     ['Postcards', new URL('postcards.html', site)],
-    ['Doodles', new URL('index.html', doodles)],
+    ['Work', new URL('index.html', work)],
   ];
 
   const path = location.pathname.replace(/index\.html$/, '');
-  const onDoodlesIndex = path === doodles.pathname;
+  const onWorkIndex = path === work.pathname;
 
   const style = document.createElement('style');
   style.textContent = `
@@ -87,7 +87,7 @@
     const a = document.createElement('a');
     a.href = url.href;
     a.textContent = label;
-    if (label === 'Doodles' && onDoodlesIndex) a.className = 'active';
+    if (label === 'Work' && onWorkIndex) a.className = 'active';
     li.appendChild(a);
     panel.appendChild(li);
   }

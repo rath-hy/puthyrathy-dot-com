@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blastoise: an autonomous water turret | Team 7, EECS 106A</title>
+  <meta name="description" content="Blastoise is an autonomous water turret built from scratch by Team 7 in EECS/ME C106A. It finds an ArUco tag with a RealSense camera, aims with PID control and fires pressurized water.">
+  <link rel="icon" href="assets/img/hero.gif">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=7">
+  <style>/* room for puthyrathy.com's floating ☰ menu */ .nav-inner { padding-right: 64px; } pre.mermaid { min-width: 0 !important; max-width: 100%; overflow-x: auto; } table { display: block; max-width: 100%; overflow-x: auto; } h2 { overflow-wrap: anywhere; }</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><img src="assets/img/hero.gif" alt="">Blastoise</a>
+    <button class="nav-toggle" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')">Menu</button>
+    <ul>
+      <li><a href="#introduction">Introduction</a></li>
+      <li><a href="#design">Design</a></li>
+      <li><a href="#implementation">Implementation</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#conclusion">Conclusion</a></li>
+      <li><a href="#team">Team</a></li>
+      <li><a href="#additional-materials">Materials</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <div>
+      <p class="meta">Team 7 &nbsp;|&nbsp; EECS/ME C106A</p>
+      <h1>BLASTOISE</h1>
+      <p class="tagline">An autonomous water turret</p>
+      <p class="names">Juan Diego Santelices, Massimo Ginella, Toni Kim, Rath Hy</p>
+      <div class="btns">
+        <a class="btn" href="#media">Watch it work</a>
+        <a class="btn alt" href="https://github.com/rath-hy/water-turret" target="_blank" rel="noopener">Code on GitHub</a>
+      </div>
+    </div>
+    <div class="hero-art">
+      <!-- NOTE: the sprite comes from the title slide. It is third-party artwork; swap it out if your host or course has rules about that. -->
+      <img class="sprite" src="assets/img/hero.gif" alt="Pixel-art mascot from the title slide">
+      <img class="photo" src="assets/img/goal.jpg" alt="The finished Blastoise turret on a table: a black 3D-printed body in stacked layers, with a RealSense camera and nozzle on top">
+    </div>
+  </div>
+  <div class="wave"></div>
+</header>
+
+<main>
+
+<!-- ================= MEDIA ================= -->
+<section id="media">
+  <div class="sec-head"><span class="num">&#9654;</span><h2>Watch it work</h2></div>
+  <div class="grid g2">
+    <div class="video">
+      <div class="frame"><iframe src="https://drive.google.com/file/d/18iPe5S8zqaNw1-OYYve5sbwib6_WtaYk/preview" allow="autoplay; fullscreen" allowfullscreen title="Turret targeting and tracking the ArUco tag"></iframe></div>
+      <div class="cap"><b>Turret targeting and tracking the ArUco tag</b><a href="https://drive.google.com/file/d/18iPe5S8zqaNw1-OYYve5sbwib6_WtaYk/view" target="_blank" rel="noopener">Open on Google Drive ↗</a></div>
+    </div>
+    <div class="video">
+      <div class="frame"><iframe src="https://drive.google.com/file/d/1DdCTc4jHZnvCZHl-HT9xQuOhem5CT5v5/preview" allow="autoplay; fullscreen" allowfullscreen title="The tag's position as the turret sees it"></iframe></div>
+      <div class="cap"><b>The tag's position as the turret sees it</b>Screen recording, 12/09/2026 · <a href="https://drive.google.com/file/d/1DdCTc4jHZnvCZHl-HT9xQuOhem5CT5v5/view" target="_blank" rel="noopener">Open on Google Drive ↗</a></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ================= 1. INTRODUCTION ================= -->
+<section id="introduction">
+  <div class="sec-head"><span class="num">01</span><h2>Introduction</h2></div>
+
+  <div class="grid g2">
+    <div>
+      <span class="label">End goal</span>
+      <p class="lead">Build an autonomous water turret from scratch that tracks an ArUco tag in real time using PID and shoots it with water.</p>
+
+      <span class="label">Why it's interesting</span>
+      <p>The project covers the full robotics pipeline in one build: hardware CADed from scratch, sensing (target detection), planning (projectile motion) and actuation (PID control).</p>
+    </div>
+    <figure>
+      <img src="assets/img/goal.jpg" alt="The finished turret" width="1050" height="1400">
+      <figcaption><b>Goal: soak the target.</b> The finished turret.</figcaption>
+    </figure>
+  </div>
+
+  <h3>Problems we had to solve</h3>
+  <div class="grid g3">
+    <div class="card"><span class="label">Bullet drop</span>Water drops over distance, so the turret has to aim above the target.</div>
+    <div class="card"><span class="label">Unknown water speed</span>The water's exit speed was unknown and probably varies, so it was tuned with test shots (v&nbsp;=&nbsp;7.4&nbsp;m/s).
+    </div>
+    <div class="card"><span class="label">PID control</span>Writing and tuning a PID controller for the pitch and yaw angles of the turret.</div>
+    <div class="card"><span class="label">Firing on command</span>Pressurizing water and firing on command, using an air pump, a sealed bottle and a solenoid valve.</div>
+    <div class="card"><span class="label">Battery power</span>Powering everything from batteries so the turret can spin freely with no wall outlet.</div>
+    <div class="card"><span class="label">Staying dry</span>Keeping the electronics dry.</div>
+  </div>
+
+  <h3>Real-world applications</h3>
+  <div class="card">
+    <p>We have a few ideas for future versions of the turret.</p>
+    <ul class="clean">
+      <li>Detect and extinguish small fires autonomously.</li>
+      <li>Water hard-to-reach plants from a distance.</li>
+      <li>Autonomous hydration system.</li>
+      <li>Funny goofy silly pranks.</li>
+    </ul>
+  </div>
+
+  <h3>Goals achieved</h3>
+  <div class="goals">
+    <div class="goal"><b>Hardware</b>CADed from scratch</div>
+    <div class="goal"><b>Sensing</b>Target detection</div>
+    <div class="goal"><b>Planning</b>Projectile motion</div>
+    <div class="goal"><b>Actuation</b>PID control</div>
+  </div>
+</section>
+
+<!-- ================= 2. DESIGN ================= -->
+<section id="design">
+  <div class="sec-head"><span class="num">02</span><h2>Design</h2></div>
+
+  <h3>Desired functionality</h3>
+  <ol class="steps">
+    <li>Pressurize the water tank.</li>
+    <li>Patrol: spin in a circle, changing the gun height every few seconds.</li>
+    <li>Spot an ArUco tag with the RealSense camera.</li>
+    <li>Aim with PID, tilting up to make up for the water's drop.</li>
+    <li>Fire until the target is no longer in view.</li>
+    <li>Target gone? Go back to patrol.</li>
+  </ol>
+
+  <h3>Design criteria</h3>
+  <div class="card">
+    <ul class="clean">
+      <li><b>Built from scratch:</b> a custom 3D-printed body.</li>
+      <li><b>No wall outlet:</b> runs on battery power so it can spin freely and run anywhere.</li>
+      <li><b>Failsafe:</b> stops if the Raspberry Pi stops sending commands.</li>
+      <li><b>Protect the electronics</b> from spray and splashes.</li>
+      <li><b>Reach targets</b> about 10 feet away.</li>
+      <li><b>Use threaded inserts</b> to secure screws in 3D-printed parts.</li>
+    </ul>
+  </div>
+
+  <h3>The design we chose</h3>
+  <div class="grid g2">
+    <div class="card"><span class="label">Body</span>A 3D-printed body built in three layers, with a 360° continuous yaw servo that turns the base and a 180° pitch servo that tilts the gun. A RealSense camera is mounted on the gun tip.</div>
+    <div class="card"><span class="label">Water system</span>An air pump pressurizes a sealed bottle, a solenoid valve opens to fire, and the water leaves through a nozzle.</div>
+    <div class="card"><span class="label">Computing</span>A Raspberry Pi 5 running ROS 2 handles perception and planning, and an Arduino Uno R4 WiFi drives the servos, valve and pump over USB serial.</div>
+    <div class="card"><span class="label">Power</span>A 2S 7.4 V LiPo battery with a buck converter for the moving parts and Arduino, and an Anker USB-C power bank with a buck converter for the Pi and camera.</div>
+  </div>
+
+  <h3>Design choices and trade-offs</h3>
+  <table>
+    <thead><tr><th>Choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Camera rides on the gun</td><td>The tag's position in the image gives the aiming error directly, so no tf tree is needed.</td></tr>
+      <tr><td>Pressurized bottle + valve</td><td>The pump builds pressure, and opening the valve fires.</td></tr>
+      <tr><td>Two separate battery supplies</td><td>One for actuation and one for computing, so the turret needs no wall outlet.</td></tr>
+      <tr><td>Pi plans, Arduino times</td><td>The Pi does the planning and the Arduino handles low-level timing (gun angle tracking and shot timing).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Robustness and durability</h3>
+  <div class="grid g2">
+    <div class="card"><span class="label">Robustness</span>The Arduino stops if the Pi goes quiet, which acts as a failsafe. Water speed varies, so a fixed tuned speed limits accuracy; tracking tank pressure is listed as a future fix.</div>
+    <div class="card"><span class="label">Durability</span>The pressure chamber (a Snapple bottle) broke several times, and keeping parts dry relied partly on luck.</div>
+  </div>
+</section>
+
+<!-- ================= 3. IMPLEMENTATION ================= -->
+<section id="implementation">
+  <div class="sec-head"><span class="num">03</span><h2>Implementation</h2></div>
+
+  <h3>Stage 1: The CAD</h3>
+  <p>A custom 3D-printed turret in three layers.</p>
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="stat"><b><i>~</i>45<i> h</i></b><span>CADing</span></div>
+    <div class="stat"><b><i>~</i>50<i> h</i></b><span>printing</span></div>
+    <div class="stat"><b><i>~</i>5</b><span>failed prints</span></div>
+    <div class="stat"><b><i>~</i>25</b><span>trips to Cory</span></div>
+  </div>
+  <div class="grid g3 cad-layers">
+    <figure><img src="assets/img/cad-layer1.png" alt="Fusion 360 model of layer 1"><figcaption><b>Layer 1</b></figcaption></figure>
+    <figure><img src="assets/img/cad-layer2.png" alt="Fusion 360 model of layer 2, the middle layer"><figcaption><b>Layer 2</b></figcaption></figure>
+    <figure><img src="assets/img/cad-layer3.png" alt="Fusion 360 model of layer 3"><figcaption><b>Layer 3</b></figcaption></figure>
+  </div>
+  <p>Full CAD model: <a href="https://a360.co/4tpCBdB" target="_blank" rel="noopener">a360.co/4tpCBdB</a></p>
+
+  <h3>Stage 2: Water</h3>
+  <div class="flow">
+    <div class="box"><b>Air pump</b>Pumps air into the bottle</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Sealed bottle</b>Builds pressure</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Valve</b>Opens to shoot</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Nozzle</b>Water blasts out</div>
+  </div>
+  <p>The pump builds pressure. We shoot by opening the valve.</p>
+
+  <h3>Stage 3: Power and wiring</h3>
+  <div class="grid g2">
+    <div class="card">
+      <p><b>No wall outlet: it can spin freely and run anywhere.</b></p>
+      <span class="label">Moving parts: 2S 7.4 V LiPo battery</span>
+      <ul class="clean">
+        <li>Pitch servo (180°)</li>
+        <li>Yaw servo (360° continuous)</li>
+        <li>Arduino Uno R4 WiFi</li>
+        <li>Motor driver and air pump</li>
+        <li>Solenoid valve</li>
+      </ul>
+      <span class="label">Computing: Anker USB-C power bank</span>
+      <ul class="clean">
+        <li>Raspberry Pi 5</li>
+        <li>RealSense camera</li>
+      </ul>
+    </div>
+    <figure>
+      <img src="assets/img/wiring.jpg" alt="Wiring diagram: Arduino Uno driving two servos on D6 and D10, an L298N driving the pump on D2 and D3, and an IRLZ44N MOSFET switching the solenoid valve on D4">
+      <figcaption><b>Wiring diagram.</b> Servos, pump (via L298N) and solenoid valve (via MOSFET) on the Arduino Uno. Click to enlarge.</figcaption>
+    </figure>
+  </div>
+
+  <h3>Parts list</h3>
+  <table>
+    <thead><tr><th>Part</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://www.adafruit.com/product/5813" target="_blank" rel="noopener">Single-board computer (Raspberry Pi 5, 8 GB)</a></td><td>Runs ROS 2: perception and planning</td></tr>
+      <tr><td><a href="https://www.realsenseai.com/products/430-series/" target="_blank" rel="noopener">Depth camera (Intel RealSense D435i)</a></td><td>Color + depth, mounted on the gun tip</td></tr>
+      <tr><td><a href="https://docs.arduino.cc/hardware/uno-r4-wifi/" target="_blank" rel="noopener">Microcontroller board (Arduino Uno R4 WiFi)</a></td><td>Drives servos, valve and pump</td></tr>
+      <tr><td><a href="https://soldered.com/collections/all-products/products/servo-motor-towerpro-mg995-180-degrees" target="_blank" rel="noopener">Pitch servo (TowerPro MG995)</a></td><td>Controls the gun’s tilt</td></tr>
+      <tr><td><a href="https://www.digikey.com/en/products/detail/adafruit-industries-llc/154/5774222" target="_blank" rel="noopener">Yaw servo (FeeTech FS5103R)</a></td><td>Turns the base continuously through 360°</td></tr>
+      <tr><td><a href="https://www.st.com/resource/en/datasheet/l298.pdf" target="_blank" rel="noopener">Motor driver (L298N)</a></td><td>Drives the air pump</td></tr>
+      <tr><td><a href="https://www.digikey.com/en/products/detail/adafruit-industries-llc/4699/13170954" target="_blank" rel="noopener">Air pump (ZR370-02PM)</a></td><td>Pressurizes the bottle</td></tr>
+      <tr><td>Sealed bottle (a Snapple bottle)</td><td>Pressure chamber</td></tr>
+      <tr><td><a href="https://www.amazon.com/dp/B07XDS142G" target="_blank" rel="noopener">Nozzle (uxcell a19051000ux0811)</a></td><td>Releases water when the solenoid valve opens</td></tr>
+      <tr><td><a href="https://www.amazon.com/dp/B092CZGW2P" target="_blank" rel="noopener">LiPo battery (Zeee 2S 7.4 V 5200 mAh 50C)</a></td><td>Power for moving parts and Arduino</td></tr>
+      <tr><td>Anker USB-C power bank</td><td>Power for Pi and camera</td></tr>
+      <tr><td><a href="https://a360.co/4tpCBdB" target="_blank" rel="noopener">3D-printed body (custom three-layer design)</a></td><td>Structure</td></tr>
+      <tr><td>ArUco tag</td><td>Target</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Stage 4: Software</h3>
+  <p>The software runs as a <b>See → Plan → Act</b> loop. The camera finds the tag in 3D, the Pi works out the aim and the shot, and the Arduino moves the gun and fires. The gun tilt comes back to the Pi as feedback.</p>
+  <figure><img src="assets/img/slide-software.png" alt="See, Plan, Act overview slide"><figcaption><b>Software overview</b> (slide 8).</figcaption></figure>
+
+  <h3>ROS 2 node graph</h3>
+  <p>ROS 2 on the Raspberry Pi 5. Message definitions are in <a href="https://github.com/rath-hy/water-turret/blob/main/MESSAGES.md" target="_blank" rel="noopener"><code>MESSAGES.md</code></a> in the repo. There is one ROS service, <code>/turret/pump</code>, which runs the air pump for a set time to build pressure back up.</p>
+  <div class="mermaid-wrap">
+<pre class="mermaid">
+flowchart TB
+    %% Camera pipeline
+    RS[("RealSense camera")]
+    camera["camera<br/><i>realsense2_camera</i>"]
+    T_color{{"/camera/camera/color/image_raw"}}
+    T_info{{"/camera/camera/color/camera_info"}}
+    T_depth{{"/camera/camera/aligned_depth_to_color/image_raw"}}
+    perception["perception<br/><i>turret_perception</i>"]
+    T_target{{"/turret/target"}}
+    T_tf{{"/tf_static"}}
+    RS -- "USB (RealSense SDK)" --> camera
+    camera -- "sensor_msgs/Image" --> T_color -- "sensor_msgs/Image" --> perception
+    camera -- "sensor_msgs/CameraInfo" --> T_info -- "sensor_msgs/CameraInfo" --> perception
+    camera -- "sensor_msgs/Image" --> T_depth -- "sensor_msgs/Image" --> perception
+    perception -- "TargetLocation" --> T_target
+    perception -- "tf2_msgs/TFMessage" --> T_tf
+    %% Control branch (left)
+    subgraph CONTROL[Control]
+        subgraph CL_box[" "]
+            control_loop["control_loop<br/><i>turret_control</i>"]
+            angle_error(("angle error<br/>estimation()"))
+        end
+        T_cmd{{"/turret/command"}}
+        serial_bridge["serial_bridge<br/><i>turret_serial</i>"]
+        ARDUINO[("Arduino Uno")]
+    end
+    T_target -- "TargetLocation" --> control_loop
+    control_loop -- "geometry_msgs/Point" --> angle_error
+    angle_error -- "AngleError" --> control_loop
+    control_loop -- "TurretCommand" --> T_cmd -- "TurretCommand" --> serial_bridge
+    serial_bridge -- "serial line: C ..." --> ARDUINO
+    ARDUINO -- "serial line: OK pitch=..." --> serial_bridge
+    T_elev{{"/turret/elevation"}}
+    PUMP[/"/turret/pump (service)"/]
+    PUMP -- "Pump" --> serial_bridge
+    serial_bridge -- "std_msgs/Float32" --> T_elev -- "std_msgs/Float32" --> control_loop
+    %% Debug view branch (right)
+    subgraph DEBUG[Debug view]
+        T_debug{{"/turret/debug_image"}}
+        web_view["web_view<br/><i>turret_perception</i>"]
+        BROWSER(["Browser"])
+    end
+    perception -- "sensor_msgs/Image" --> T_debug -- "sensor_msgs/Image" --> web_view
+    T_target -- "TargetLocation" --> web_view
+    web_view -- "HTTP :8080 (MJPEG + JSON)" --> BROWSER
+</pre>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">Rectangles are nodes, hexagons are topics, and the slanted box is a service.</p>
+
+  <h3>Nodes in detail</h3>
+  <table>
+    <thead><tr><th style="width:24%">Node (package)</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><b>camera</b><br><code>realsense2_camera</code></td>
+        <td>Reads the RealSense over USB and publishes the color image, the camera info and the depth image aligned to color, on <code>/camera/camera/color/image_raw</code>, <code>/camera/camera/color/camera_info</code> and <code>/camera/camera/aligned_depth_to_color/image_raw</code>. 640×480 frames at 15 frames per second.</td></tr>
+      <tr><td><b>perception</b><br><code>turret_perception</code></td>
+        <td>Reads those three topics, finds the ArUco tag and publishes its position as a <code>TargetLocation</code> message on <code>/turret/target</code>, only while a tag is in view. It also publishes a debug image on <code>/turret/debug_image</code>, and <code>/tf_static</code>, which nothing uses any more.</td></tr>
+      <tr><td><b>control_loop</b><br><code>turret_control</code></td>
+        <td>Subscribes to <code>/turret/target</code> and <code>/turret/elevation</code>. A target counts as found when a message arrives within a timeout. Its angle error <code>estimation()</code> function takes the target position in the camera frame and computes horizontal error = <code>atan2(y, x)</code> and vertical error = <code>atan2(z, hypot(x, y))</code>. It publishes a relative <code>TurretCommand</code> (a change in elevation angle plus a base speed) on <code>/turret/command</code>, sending only a fraction of the error each cycle (gain below 1) so the gun doesn't overshoot while the servo is still moving.</td></tr>
+      <tr><td><b>Patrol</b><br><code>scan.py</code> (in control_loop)</td>
+        <td>While no target is seen, the base keeps spinning and the gun switches between 20° down and 20° up every 3 seconds until a tag appears.</td></tr>
+      <tr><td><b>serial_bridge</b><br><code>turret_serial</code></td>
+        <td>Forwards each <code>/turret/command</code> to the Arduino as a serial line (<code>"C ..."</code>), reads the replies (<code>"OK pitch=..."</code>) and publishes the gun tilt as a <code>std_msgs/Float32</code> on <code>/turret/elevation</code>. It also offers the <code>/turret/pump</code> service. It does no processing: it only formats and sends.</td></tr>
+      <tr><td><b>Arduino firmware</b></td>
+        <td>Keeps the absolute elevation angle, adds each change and clamps it to 0–180°. It also runs the pump for 25 seconds at startup, times shots and stops if the Pi goes quiet.</td></tr>
+      <tr><td><b>web_view</b><br><code>turret_perception</code></td>
+        <td>A debug view that serves the debug image and the target data to a browser over HTTP on port 8080 (MJPEG video plus JSON).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>1. See: find the tag in 3D</h3>
+  <div class="grid g2">
+    <figure><img src="assets/img/slide-see.png" alt="Slide: camera driver and perception node on the Pi"><figcaption><b>Perception pipeline</b> (slide 9).</figcaption></figure>
+    <div class="card"><span class="label">Key idea</span>
+      <p>The camera rides on the gun, so the tag's position in view gives the aiming error. No tf tree needed.</p>
+      <p>Aiming is relative (visual servoing). The camera is fixed to the gun tip, so the target's position in the camera frame <em>is</em> the aiming error. Each cycle <code>control_loop</code> sends a correction, and the next frame shows the new error.</p>
+    </div>
+  </div>
+
+  <h3>2. Decide: aim and fire</h3>
+  <figure><img src="assets/img/slide-decide.png" alt="Slide: perception, control_loop and serial_bridge nodes with their topics"><figcaption><b>Control pipeline</b> (slide 10). <code>control_loop</code> handles projectile motion, one PID per axis, and when to fire or patrol.</figcaption></figure>
+
+  <!-- ---------- PID controller ---------- -->
+  <div class="subsection" id="pid">
+    <span class="tag">DEEP DIVE</span>
+    <h3>The PID controller</h3>
+    <p>Aiming happens in <code>control_loop</code> (<code>turret_control/aiming.py</code>). Every time the camera reports the tag, the node turns its position into an angle error and runs <b>one PID per axis</b>. The pitch PID tilts the gun, and the yaw PID spins the base. The camera rides on the gun, so the next frame shows how much error is left. That closes the loop without any joint encoders or TF tree.</p>
+
+    <div class="mermaid-wrap" style="margin-bottom:20px">
+<pre class="mermaid">
+flowchart TB
+    CAM["RealSense on the gun<br/>tag at (x, y, z)"] --> ERR["angle_error()<br/>yaw = atan2(y, x)<br/>pitch = atan2(z, hypot(x, y))"]
+    ERR --> BAL["ballistic lead: aim above the target"]
+    BAL --> DB["deadband: |error| &lt; 5° → 0"]
+    DB -- "pitch error (deg)" --> PP["Pitch PID<br/>Kp 0.6 · Ki 0 · Kd 0"]
+    DB -- "yaw error (rad)" --> YP["Yaw PID<br/>Kp 2.5 · Ki 1.0 · Kd 1.0"]
+    PP -- "Δ elevation (deg)" --> ARD["Arduino<br/>pitch += Δ, clamp 0–180°"]
+    YP -- "base speed (−1..1)" --> YS["360° yaw servo"]
+    ARD --> PS["180° pitch servo"]
+    ARD -. "OK pitch=… (gun tilt)" .-> BAL
+    PS --> MOVE(["gun + camera move"])
+    YS --> MOVE
+    MOVE -. "next frame: new error" .-> CAM
+</pre>
+    </div>
+
+    <div class="pid-eq">
+      u = K<sub>p</sub>·e + K<sub>i</sub>·∫e dt + K<sub>d</sub>·(de/dt)<sub>filtered</sub>
+      <small>Run separately for each axis on every target message. dt comes from the image timestamps (~15 Hz).</small>
+    </div>
+
+    <h3>Two axes, two different plants</h3>
+    <div class="grid g2">
+      <div class="card"><span class="label">Pitch (gun tilt): position-like</span>
+        <p>Input: pitch error in <b>degrees</b>. Output: a <b>change</b> in elevation for this command. The Arduino keeps the absolute angle, adds each delta and clamps it to 0–180°.</p>
+        <p>Because the Arduino sums the deltas, <b>K<sub>p</sub> already acts like integral control</b>. Adding K<sub>i</sub> = 0.4 made the gun drift while on target, so pitch runs with K<sub>p</sub> = 0.6 and K<sub>i</sub> = K<sub>d</sub> = 0. A gain below 1 sends only part of the error each cycle, so the gun doesn't overshoot while the servo is still moving.</p>
+      </div>
+      <div class="card"><span class="label">Yaw (base): velocity-like</span>
+        <p>Input: yaw error in <b>radians</b>. Output: a <b>speed</b> for the 360° continuous servo, from −1 (full right) to 1 (full left), capped at <code>max_base_speed</code>.</p>
+        <p>The continuous servo has a <b>dead zone</b>: small speed commands don't move it. With P alone, the base stalled just outside the fire tolerance. K<sub>i</sub> = 1.0 builds up until the base breaks free, and K<sub>d</sub> = 1.0 damps the swing so it doesn't overshoot.</p>
+      </div>
+    </div>
+
+    <h3>Implementation details</h3>
+    <div class="grid g3">
+      <div class="card"><span class="label">Filtered derivative</span>Camera error jitters from frame to frame, and a raw derivative would amplify that jitter. The D term goes through a low-pass filter (<code>d_smoothing = 0.7</code>), and it is skipped on the first update.</div>
+      <div class="card"><span class="label">Anti-windup</span>The output is clamped to the speed limit. While the output is saturated, the integral only changes if that moves it back toward zero, so it can't wind up while the base is already turning at full speed.</div>
+      <div class="card"><span class="label">Deadband</span>Errors under <code>aim_tolerance_deg</code> (5°) count as zero, so the turret holds still when it's on target instead of hunting.</div>
+      <div class="card"><span class="label">Real timestep</span><code>dt</code> comes from the timestamps of consecutive target messages, not a fixed rate. A duplicate or out-of-order timestamp falls back to 1 ms to avoid dividing by zero.</div>
+      <div class="card"><span class="label">Reset on target loss</span>If no tag arrives for 0.5 s, the target counts as lost. Both PIDs and the fire gate reset, so the next lock-on starts with no stale integral or derivative, and patrol takes over.</div>
+      <div class="card"><span class="label">Live tuning</span>The gains are ROS parameters that apply immediately, so we tuned on the hardware without restarting anything:<br><code>ros2 param set /control_loop base_kd 0.5</code></div>
+    </div>
+
+    <h3>The code</h3>
+<pre class="code"><span class="k">class</span> <span class="n">PID</span>:
+    <span class="k">def</span> <span class="n">update</span>(self, error: float, dt: float) -&gt; float:
+        <span class="k">if</span> dt &lt;= 0.0:
+            dt = 1e-3  <span class="c"># duplicate/out-of-order stamps: avoid divide by zero</span>
+
+        <span class="c"># Derivative (skipped on the first update: no previous error yet).</span>
+        <span class="k">if</span> self.previous_error <span class="k">is not</span> None:
+            raw = (error - self.previous_error) / dt
+            self.derivative = self.d_smoothing * self.derivative + (1.0 - self.d_smoothing) * raw
+        self.previous_error = error
+
+        new_integral = self.integral + error * dt
+        output = self.kp * error + self.ki * new_integral + self.kd * self.derivative
+
+        <span class="k">if</span> self.output_limit <span class="k">is not</span> None <span class="k">and</span> abs(output) &gt; self.output_limit:
+            output = math.copysign(self.output_limit, output)
+            <span class="c"># Saturated: only let the integral move if it pulls back toward the limit.</span>
+            <span class="k">if</span> error * self.integral &lt; 0:
+                self.integral = new_integral
+        <span class="k">else</span>:
+            self.integral = new_integral
+        <span class="k">return</span> output</pre>
+    <p style="font-size:14px;color:var(--muted);margin-top:-12px">From <a href="https://github.com/rath-hy/water-turret/blob/main/ros2_ws/src/turret_control/turret_control/aiming.py" target="_blank" rel="noopener"><code>turret_control/aiming.py</code></a>.</p>
+
+    <h3>Tuned gains</h3>
+    <p>Tuned on the hardware on 2026-12-09 and 2026-12-10. These are the settings we demoed with, saved in <a href="https://github.com/rath-hy/water-turret/blob/main/ros2_ws/src/turret_bringup/config/turret.yaml" target="_blank" rel="noopener"><code>turret_bringup/config/turret.yaml</code></a>.</p>
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>elevation_kp</code></td><td class="gain">0.6</td><td>Pitch error (deg) → Δ elevation (deg) per command</td></tr>
+        <tr><td><code>elevation_ki</code></td><td class="gain">0.0</td><td>0.4 made the gun drift on target, since the Arduino already sums the deltas</td></tr>
+        <tr><td><code>elevation_kd</code></td><td class="gain">0.0</td><td>Damping, available if pitch overshoots</td></tr>
+        <tr><td><code>base_kp</code></td><td class="gain">2.5</td><td>Yaw error (rad) → base speed</td></tr>
+        <tr><td><code>base_ki</code></td><td class="gain">1.0</td><td>Pushes the base out of the servo's dead zone so it doesn't stall just off target</td></tr>
+        <tr><td><code>base_kd</code></td><td class="gain">1.0</td><td>Damping against overshoot</td></tr>
+        <tr><td><code>max_base_speed</code></td><td class="gain">1.0</td><td>Output clamp for the yaw PID (−1..1)</td></tr>
+        <tr><td><code>aim_tolerance_deg</code></td><td class="gain">5.0°</td><td>Deadband: smaller errors count as zero</td></tr>
+        <tr><td><code>target_timeout</code></td><td class="gain">0.5 s</td><td>No tag for this long → target lost, PIDs reset</td></tr>
+      </tbody>
+    </table>
+
+    <h3>From "on target" to "fire"</h3>
+    <div class="card">
+      <p>A separate <b>FireGate</b> decides when to shoot, so the turret doesn't fire while it's still swinging past the tag. It fires only when:</p>
+      <ul class="clean">
+        <li>both the yaw and pitch errors are under <b>5°</b> (<code>fire_tolerance_deg</code>),</li>
+        <li>they have stayed there for <b>0.1 s</b> (<code>fire_hold_time</code>),</li>
+        <li>at least <b>0.08 s</b> has passed since the last shot (<code>fire_cooldown</code>),</li>
+        <li>and the ballistic solution is valid (gun tilt known, target in range).</li>
+      </ul>
+      <p>Each shot then opens the valve for <b>1 second</b>, so the turret fires almost continuously while it stays on target. Firing also has a master switch (<code>fire_enabled</code>). On the Arduino side, a watchdog stops the base and closes the valve if the Pi stops sending commands.</p>
+    </div>
+  </div>
+
+  <h3>Aiming above the target</h3>
+  <div class="grid g2">
+    <figure style="align-self:start">
+      <svg viewBox="0 0 720 330" role="img" aria-label="The gun aims 10.5 degrees above a target 2 m away, and the water drops 37 cm on the way" style="display:block;width:100%;height:auto;background:#fff" font-family="Verdana, sans-serif">
+        <defs><marker id="aimArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0d2a5c"/></marker></defs>
+        <line x1="110" y1="262" x2="600" y2="262" stroke="#5ab4f0" stroke-width="3" stroke-dasharray="10 8"/>
+        <line x1="110" y1="262" x2="600" y2="72" stroke="#3d5475" stroke-width="3" stroke-dasharray="10 8"/>
+        <polyline points="110.0,262.0 122.2,257.4 134.5,253.0 146.8,248.8 159.0,244.9 171.2,241.2 183.5,237.8 195.8,234.6 208.0,231.6 220.2,228.9 232.5,226.4 244.8,224.1 257.0,222.1 269.2,220.3 281.5,218.8 293.8,217.5 306.0,216.4 318.2,215.6 330.5,215.0 342.8,214.6 355.0,214.5 367.2,214.6 379.5,215.0 391.8,215.6 404.0,216.4 416.2,217.5 428.5,218.8 440.8,220.3 453.0,222.1 465.2,224.1 477.5,226.4 489.8,228.9 502.0,231.6 514.2,234.6 526.5,237.8 538.8,241.2 551.0,244.9 563.2,248.8 575.5,253.0 587.8,257.4 600.0,262.0" fill="none" stroke="#1d63b8" stroke-width="7"/>
+        <line x1="600" y1="72" x2="600" y2="230" stroke="#0d2a5c" stroke-width="3" marker-end="url(#aimArrow)"/>
+        <rect x="48" y="246" width="62" height="32" fill="#0d2a5c"/>
+        <rect x="572" y="234" width="56" height="56" fill="#0d2a5c"/><rect x="589" y="251" width="22" height="22" fill="#fff"/>
+        <text x="586" y="48" text-anchor="end" font-size="22" font-weight="700" fill="#0d2a5c">37 cm drop</text>
+        <text x="200" y="180" text-anchor="middle" font-size="22" font-weight="700" fill="#0d2a5c">θ = 10.5°</text>
+        <text x="355" y="300" text-anchor="middle" font-size="20" fill="#3d5475">d = 2 m</text>
+      </svg>
+      <figcaption><b>Projectile motion.</b> The gun points above the tag so the water drops onto it. Angle exaggerated.</figcaption>
+    </figure>
+    <div>
+      <div class="eq">
+        <span>tan θ =</span>
+        <span class="frac"><span class="top">v² − √( v⁴ − g ( g d² + 2 h v² ) )</span><span class="bot">g d</span></span>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <p><b>d</b> is the distance to the target, <b>h</b> is the target height, <b>g</b> is gravity and <b>v</b> = 7.4 m/s (tuned with test shots).</p>
+        <p>For a target level with the gun at 2 m, the water drops about 37 cm, so the gun aims about <b>10.5° up</b>. The calculation uses the gun's absolute elevation, which the Arduino reports back.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>3. Act: move and shoot</h3>
+  <figure><img src="assets/img/slide-act.png" alt="Slide: serial_bridge talks to the Arduino, which drives the base servo, gun servo, water valve and air pump"><figcaption><b>Actuation</b> (slide 12). The Arduino tracks the gun angle, times shots and stops if the Pi goes quiet.</figcaption></figure>
+
+  <h3>Launch files and URDF</h3>
+  <p>One launch file, <a href="https://github.com/rath-hy/water-turret/blob/main/ros2_ws/src/turret_bringup/launch/camera_test.launch.py" target="_blank" rel="noopener"><code>camera_test.launch.py</code></a>, starts the RealSense driver, <code>perception</code> and <code>web_view</code>. We start <code>control_loop</code> and <code>serial_bridge</code> by hand, each in its own terminal:</p>
+<pre class="code">ros2 launch turret_bringup camera_test.launch.py
+ros2 run turret_control control_loop_node --ros-args --params-file src/turret_bringup/config/turret.yaml
+ros2 run turret_serial serial_bridge_node --ros-args --params-file src/turret_bringup/config/turret.yaml</pre>
+  <p>There is no URDF, and aiming doesn't use TF. The camera rides on the gun, so the tag's position in the camera frame is all the turret needs to aim.</p>
+
+  <h3>How the complete system works</h3>
+  <ol class="steps">
+    <li>Pressurize the water tank.</li>
+    <li>Patrol: spin in a circle, changing the gun height every few seconds.</li>
+    <li>Spot an ArUco tag with the RealSense.</li>
+    <li>Aim with PID, tilting up to make up for the water's drop.</li>
+    <li>Fire until the target is no longer in view.</li>
+    <li>If the target is gone, go back to patrol.</li>
+  </ol>
+</section>
+
+<!-- ================= 4. RESULTS ================= -->
+<section id="results">
+  <div class="sec-head"><span class="num">04</span><h2>Results</h2></div>
+
+  <p class="lead">The footage shows the turret detecting and tracking an ArUco tag. All four goals were achieved: hardware CADed from scratch, target detection, projectile-motion planning and PID actuation.</p>
+  <p>We judged accuracy by eye and didn't record hit rate, range or response time.</p>
+
+  <h3>Photos/Videos</h3>
+  <div class="grid g3">
+    <figure><img src="assets/img/goal.jpg" alt="Finished turret"><figcaption><b>The finished turret.</b></figcaption></figure>
+    <figure class="video">
+      <div class="frame" style="aspect-ratio:3/4">
+        <iframe src="https://drive.google.com/file/d/1Li8oqV5rQYdHF9tPLFANqL9GSQDhiswW/preview" title="Blastoise turret demonstration" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe>
+      </div>
+      <figcaption><a href="https://drive.google.com/file/d/1Li8oqV5rQYdHF9tPLFANqL9GSQDhiswW/view?usp=sharing" target="_blank" rel="noopener">Open on Google Drive ↗</a></figcaption>
+    </figure>
+    <figure>
+      <img src="assets/img/IMG_2965-web.jpeg" alt="Partially assembled turret with exposed wiring on a workbench" loading="lazy" style="aspect-ratio:3/4;object-fit:cover;object-position:left">
+      <figcaption><b>The Turret under construction.</b></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= 5. CONCLUSION ================= -->
+<section id="conclusion">
+  <div class="sec-head"><span class="num">05</span><h2>Conclusion</h2></div>
+
+  <h3>How well we met the design criteria</h3>
+  <div class="card">
+    <p>All four goals were achieved (hardware, sensing, planning and actuation). Remaining limits: the water speed was tuned rather than measured, and the pitch control could be more precise.</p>
+  </div>
+
+  <h3>Difficulties</h3>
+  <div class="grid g3">
+    <div class="card"><span class="label">Water</span>
+      <ul class="clean">
+        <li>Water speed is unknown and probably varies, so it had to be tuned</li>
+        <li>The pressure sensor couldn't read a high enough PSI</li>
+        <li>The pressure chamber (a Snapple bottle) broke several times</li>
+      </ul></div>
+    <div class="card"><span class="label">Hardware</span>
+      <ul class="clean">
+        <li>CAD took a long time (~1.3 months)</li>
+        <li>Failed prints and warping</li>
+        <li>Keeping parts from getting soaked (we got lucky)</li>
+        <li>$$$</li>
+      </ul></div>
+    <div class="card"><span class="label">Electronics</span>
+      <ul class="clean">
+        <li>The RealSense's USB-C connection only worked in one orientation</li>
+        <li>Powering every component (solved by buying good batteries)</li>
+      </ul></div>
+  </div>
+
+  <h3>Flaws and hacks</h3>
+  <div class="card">
+    <ul class="clean">
+      <li>The 180° pitch servo lacks precision.</li>
+      <li>The first-layer gear kept falling off, so we glued it to the continuous-rotation servo.</li>
+      <li>Without a tank pressure reading, we estimated the water's trajectory by eye.</li>
+      <li>We secured components with Velcro instead of 3D-printed mounts.</li>
+    </ul>
+  </div>
+
+  <h3>If we had more time…</h3>
+  <div class="grid g4">
+    <div class="card"><span class="label">Better pressure sensor</span>Track tank pressure for a constant shooting strength.</div>
+    <div class="card"><span class="label">Gear for the pitch servo</span>More precise pitch and PID control.</div>
+    <div class="card"><span class="label">Object recognition (YOLO)</span>Targets beyond ArUco tags.</div>
+    <div class="card"><span class="label">Speaker</span>For expressiveness.</div>
+  </div>
+</section>
+
+<!-- ================= 6. TEAM ================= -->
+<section id="team">
+  <div class="sec-head"><span class="num">06</span><h2>Team</h2></div>
+  <div class="grid g4">
+    <div class="member">
+      <img class="avatar" src="assets/img/jds.jpg" alt="Juan Diego Santelices" loading="lazy">
+      <div class="body">
+        <h4>Juan Diego Santelices</h4>
+        <p class="bio">4th year EECS student</p>
+        <p>I worked on the CAD/assembly and the software stack. My main contributions were designing the middle layer of the turret, writing and tuning the PID controller, and handling serial communications and Arduino firmware.</p>
+      </div>
+    </div>
+    <div class="member">
+      <img class="avatar" src="assets/img/mamo.jpeg" alt="Massimo Ginella" loading="lazy">
+      <div class="body">
+        <h4>Massimo Ginella</h4>
+        <p class="bio">4th year EECS student</p>
+        <p>I worked on the CAD/assembly and the hardware synthesis of the robot. My main contributions were designing the base layer, top layer, gun, and water tank holder of the turret. As for the hardware, I connected components, breathed in solder fumes, routed wires, and positioned all the hardware appropriately on the robot assembly.</p>
+      </div>
+    </div>
+    <div class="member">
+      <img class="avatar" src="assets/img/DongEuiKim_Headshot.jpg" alt="Toni Kim" loading="lazy">
+      <div class="body">
+        <h4>Toni Kim</h4>
+        <p class="bio">4th year EECS student</p>
+        <p>I designed the turret's hardware, including the power delivery system. I drew circuit diagrams to show how the components connected to each other and where each one drew power. I also soldered the components together and assembled the hardware on the turret.</p>
+      </div>
+    </div>
+    <div class="member">
+      <img class="avatar" src="assets/img/rath-hy.jpg" alt="Rath Hy" loading="lazy">
+      <div class="body">
+        <h4>Rath Hy</h4>
+        <p class="bio">4th year EECS student</p>
+        <p>I worked on the software stack. My main contributions were setting up the ROS 2 workspace, getting the RealSense and ArUco tag detection running on the Raspberry Pi, and writing the projectile motion and patrol code. I also built the live web view and tuned the turret's aim with test shots.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7. ADDITIONAL MATERIALS ================= -->
+<section id="additional-materials">
+  <div class="sec-head"><span class="num">07</span><h2>Additional materials</h2></div>
+  <ul class="links">
+    <li><span class="label">Code &amp; launch files</span>
+      <div><a href="https://github.com/rath-hy/water-turret" target="_blank" rel="noopener">github.com/rath-hy/water-turret</a><br>Launch file: <a href="https://github.com/rath-hy/water-turret/blob/main/ros2_ws/src/turret_bringup/launch/camera_test.launch.py" target="_blank" rel="noopener"><code>camera_test.launch.py</code></a><br>Settings: <a href="https://github.com/rath-hy/water-turret/blob/main/ros2_ws/src/turret_bringup/config/turret.yaml" target="_blank" rel="noopener"><code>turret.yaml</code></a></div></li>
+    <li><span class="label">CAD models</span>
+      <div><a href="https://a360.co/4tpCBdB" target="_blank" rel="noopener">Fusion 360 model (a360.co/4tpCBdB)</a></div></li>
+    <li><span class="label">Data sheets</span>
+      <div><a href="https://docs.google.com/document/d/1nDxN-CqOK2LmihIUY9o7p_HZktUkjcikUei6PFTjkG0/edit?tab=t.bemufp2ogtr1" target="_blank" rel="noopener">Component data sheets (Google Docs)</a></div></li>
+    <li><span class="label">Slides</span>
+      <div><a href="https://docs.google.com/presentation/d/1ch27mwx78fh5ya-g2zzCPTo6iQ8XrZ5LwP2rU1uYQm8/edit" target="_blank" rel="noopener">Blastoise final presentation (Google Slides)</a></div></li>
+    <li><span class="label">Other public sites</span>
+      <div>GitHub: <a href="https://github.com/rath-hy/water-turret" target="_blank" rel="noopener">github.com/rath-hy/water-turret</a></div></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <span class="pix">BLASTOISE</span>
+  Team 7 · EECS/ME C106A · Juan Diego Santelices, Massimo Ginella, Toni Kim, Rath Hy<br>
+  <a href="https://github.com/rath-hy/water-turret" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<!-- Needs-input tracker (remove this block when the site is final) -->
+<div class="todo-panel" id="todoPanel">
+  <div class="list">
+    <b>Sections that still need input</b>
+    <ol id="todoList"></ol>
+    <label><input type="checkbox" id="hideTodos"> Hide placeholders (preview final look)</label>
+  </div>
+  <button type="button" id="todoBtn">⚠ <span id="todoCount">0</span> need input</button>
+</div>
+
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    flowchart: { htmlLabels: true, curve: "basis" },
+    themeVariables: {
+      primaryColor: "#e8f4fd", primaryBorderColor: "#1d63b8", primaryTextColor: "#0d2a5c",
+      lineColor: "#0d2a5c", clusterBkg: "#f4f9fe", clusterBorder: "#5ab4f0",
+      fontFamily: "Verdana, sans-serif", fontSize: "14px"
+    }
+  });
+</script>
+<script src="assets/main.js?v=5"></script>
+<script src="../menu.js"></script>
+</body>
+</html>
