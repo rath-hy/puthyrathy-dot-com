@@ -190,6 +190,15 @@ body.succinct [role=tabpanel]::before{display:none!important}
 .print-only{display:none}
 @media print{.dm-toggle,.modeline,.modepill,.screen-only{display:none!important}.print-only{display:block!important}}
 /* Log */
+.logcal{margin-top:28px}
+.logcount{color:var(--muted);font-size:15px;margin:0 0 14px}
+.loggrid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,18px);grid-auto-columns:18px;gap:5px;overflow-x:auto;padding-bottom:4px;margin:0 0 16px}
+.logday{border-radius:4px;background:var(--plinth);border:1px solid var(--line)}
+.logday.on{background:var(--gold);border-color:var(--gold)}
+.logday.milestone{background:#e0533d;border-color:#e0533d}
+.logkey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:0 0 6px}
+.logkey .logday{display:inline-block;width:12px;height:12px;flex:none}
+@media print{.loggrid{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .loglist{list-style:none;margin:28px 0 0;padding:0;max-width:760px;border-top:1px solid var(--line)}
 .loglist li{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:4px 20px;padding:18px 0;border-bottom:1px solid var(--line)}
 .loglist time{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums;padding-top:2px}
@@ -1085,6 +1094,12 @@ body.succinct [role=tabpanel]::before{display:none!important}
       <h2>Log</h2>
       <p class="sub">Rath’s day-by-day log of the project, from the first experiment to the final presentation. The first two days are the same-pixels experiment that later became the fortune teller’s method.</p>
     </div>
+    <div class="logcal">
+      <p class="logcount" id="logcount"></p>
+      <div class="loggrid" id="loggrid" role="img" aria-label="Calendar of days spent on Folded Illusions, from the first session to the final presentation"></div>
+      <p class="logkey"><span class="logday on"></span><span style="margin-right:14px">Worked on it</span><span class="logday milestone"></span><span>Dec 8: final presentation</span></p>
+      <p class="logkey">Some of the blank days were spent working offline. I’m just too lazy to dig up the evidence.</p>
+    </div>
     <ol class="loglist">
       <li><time datetime="2026-10-29">Oct 29</time><p>Day one. I set up this corner of my site for things I make just to make them. I spent the session learning how color histograms work: a tally of how much of each color an image contains, ignoring where the colors sit. That led to a question: could an image generator draw any prompt using only the exact pixels of another photo? An identical histogram means the new picture is just a rearrangement of the old one's pixels, so I wrote a notebook that steers Stable Diffusion 3.5 toward a source image's colors while it generates, using sliced optimal transport, then snaps the result to the source's exact pixels. The color-matching parts work on test images. The full thing still needs a GPU run, so results next time.</p></li>
       <li><time datetime="2026-10-30">Oct 30</time><p>Day two. I ran the same-pixels notebook on a Colab GPU and it works better than I expected. Asked for a snowy mountain using only the pixels of a sunset beach, the model doesn't just tint the snow orange; it relights the whole scene as alpenglow. A black-and-white spy-movie portrait drawn from a photo of Angkor Wat turned into a warmly lit color portrait. Forcing the colors on after the fact, by comparison, gives ugly stripes and blotches, which is the whole point. I wrote up how it works with a proper bibliography, added a cell that records every step of the generation as a video, and gave the project its own page here.</p></li>
@@ -1175,6 +1190,28 @@ function fromHash() {
   if (tab) { select(tab); tab.closest('section').scrollIntoView(); }
 }
 addEventListener('hashchange', fromHash); fromHash();
+// Log calendar: one square per day from the first session to the last, filled on days with an entry.
+(() => {
+  const grid = document.getElementById('loggrid');
+  if (!grid) return;
+  const items = [...document.querySelectorAll('#log .loglist li')];
+  const days = new Set(items.map(li => li.querySelector('time').getAttribute('datetime')));
+  const marks = new Set(items.filter(li => li.classList.contains('milestone')).map(li => li.querySelector('time').getAttribute('datetime')));
+  const sorted = [...days].sort();
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const end = parse(sorted[sorted.length - 1]);
+  let total = 0;
+  for (let d = parse(sorted[0]); d <= end; d.setDate(d.getDate() + 1)) {
+    const k = ymd(d), cell = document.createElement('span');
+    cell.className = 'logday' + (days.has(k) ? ' on' : '') + (marks.has(k) ? ' milestone' : '');
+    cell.title = k;
+    grid.appendChild(cell);
+    total++;
+  }
+  const md = k => parse(k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  document.getElementById('logcount').textContent = `${days.size} days of work out of ${total}, from ${md(sorted[0])} to ${md(sorted[sorted.length - 1])}`;
+})();
 // Short version: a summary per section instead of every tab. Remembered between visits.
 const modeBtns = document.querySelectorAll('[data-mode-toggle]');
 function setShort(on, save) {
