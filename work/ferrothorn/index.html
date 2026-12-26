@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ferrothorn · Rath Hy</title>
+<script>
+  // Dark unless the visitor picked light before. Runs early so the page doesn't flash.
+  try { if (localStorage.getItem('ferrothorn-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
 <link rel="stylesheet" href="../../style.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +36,56 @@
 
   body .dm-panel a.active { font-weight: 300; }
 
+  :root { color-scheme: dark; }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F8F4EB;
+    --text: #26211B;
+    --text-muted: #6B6358;
+    --accent: #8A6120;
+    --border: #D9D0C0;
+    --card-bg: #FFFDF8;
+  }
+
+  /* The site menu's colors are fixed to dark, so light mode restates them. */
+  [data-theme="light"] .dm-toggle,
+  [data-theme="light"] .dm-panel {
+    background: var(--card-bg);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  [data-theme="light"] .dm-panel { box-shadow: 0 12px 40px rgba(60, 45, 20, 0.18); }
+  [data-theme="light"] .dm-panel a { color: var(--text-muted); }
+  [data-theme="light"] .dm-panel a:hover,
+  [data-theme="light"] .dm-toggle:hover { color: var(--accent); }
+  [data-theme="light"] .dm-toggle:hover { border-color: var(--accent); }
+
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 64px;
+    z-index: 9998;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  .theme-toggle .moon,
+  [data-theme="light"] .theme-toggle .sun { display: none; }
+  [data-theme="light"] .theme-toggle .moon { display: block; }
+
   main {
     --cell: min(44px, max(34px, 4.4vh), (100vw - 88px) / 7);
     --week: 28px;
@@ -48,6 +102,10 @@
   }
 
   /* The empty column on the right balances the week numbers, so the plot itself is centered. */
+  @media (max-width: 600px) {
+    main { padding-top: 72px; } /* clear the two buttons */
+  }
+
   .plot {
     border-collapse: collapse;
     margin: 0 auto;
@@ -108,6 +166,11 @@
 </style>
 </head>
 <body>
+
+<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode">
+  <svg class="sun" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 5h6v6H5zM7 1h2v2H7zM7 13h2v2H7zM1 7h2v2H1zM13 7h2v2h-2zM3 3h1v1H3zM12 3h1v1h-1zM3 12h1v1H3zM12 12h1v1h-1z"/></svg>
+  <svg class="moon" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 2h3v1H8v1H7v5h1v1h1v1h4v1h-1v1h-2v1H6v-1H4v-1H3v-2H2V6h1V4h1V3h2z"/></svg>
+</button>
 
 <main>
   <h1>Ferrothorn</h1>
@@ -211,6 +274,19 @@
   }
 
   select(latest);
+})();
+</script>
+<script>
+(() => {
+  const root = document.documentElement, button = document.getElementById('theme-toggle');
+  const label = () => button.setAttribute('aria-label', `Switch to ${root.dataset.theme === 'light' ? 'dark' : 'light'} mode`);
+  button.addEventListener('click', () => {
+    const light = root.dataset.theme !== 'light';
+    if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    try { localStorage.setItem('ferrothorn-theme', light ? 'light' : 'dark'); } catch (e) {}
+    label();
+  });
+  label();
 })();
 </script>
 <script src="../menu.js"></script>
