@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Postcards — Rath Hy</title>
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header class="site-header">
+  <nav class="nav">
+    <a href="index.html" class="nav-name">ហ៊ី ពុទ្ធីរតន៍</a>
+    <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="lyricists-lexicon.html">Lyricist's Lexicon</a></li>
+      <li><a href="writing.html">Writing</a></li>
+      <li><a href="postcards.html" class="active">Postcards</a></li>
+      <li><a href="work/index.html">Work</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h1 class="travel-heading">Postcards</h1>
+
+  <form class="gate" id="gate" hidden>
+    <label for="gate-password">Enter the password to view this page.</label>
+    <div class="gate-row">
+      <input type="password" id="gate-password" autocomplete="current-password" autocapitalize="none" required>
+      <button type="submit">Enter</button>
+    </div>
+    <p class="gate-error" id="gate-error" role="alert"></p>
+  </form>
+  <noscript><p class="page-description">This page needs JavaScript.</p></noscript>
+
+  <div id="postcards" hidden>
+  <p class="page-description">This is an experiment in communicating the interior of my experience. Click on a postcard once to see it in full screen, and click again to see its caption on the back.</p>
+
+  <div id="sections"></div>
+  </div>
+</main>
+
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" aria-label="Close">&times;</button>
+  <div class="lightbox-card">
+    <div class="lightbox-inner">
+      <div class="lightbox-face lightbox-face-front"></div>
+      <div class="lightbox-face lightbox-face-back">
+        <p></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const toggle = document.querySelector('.nav-toggle');
+  const links = document.querySelector('.nav-links');
+  toggle.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', open);
+  });
+
+  // The captions, photos and videos in postcards/ are encrypted, and the
+  // password is what decrypts them, here in the visitor's browser. To add a
+  // postcard or change the password, see tools/encrypt_postcards.py.
+  const KEY_STORE = 'postcards-key';
+  const gate = document.getElementById('gate');
+  const gateInput = document.getElementById('gate-password');
+  const gateButton = gate.querySelector('button');
+  const gateError = document.getElementById('gate-error');
+  let key = null;
+
+  async function fetchBytes(file) {
+    const response = await fetch(`postcards/${file}`);
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  function importKey(raw) {
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  }
+
+  function decrypt(bytes, withKey) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, withKey, bytes.subarray(12));
+  }
+
+  // data.enc is: salt (16 bytes), iterations (4), then the encrypted list.
+  async function deriveKey(password, data) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const iterations = new DataView(data.buffer).getUint32(16);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: data.subarray(0, 16), iterations }, base, 256);
+    return new Uint8Array(bits);
+  }
+
+  // Throws if the key is wrong.
+  async function unlock(raw, data) {
+    const candidate = await importKey(raw);
+    const list = await decrypt(data.subarray(20), candidate);
+    key = candidate;
+    gate.hidden = true;
+    document.getElementById('postcards').hidden = false;
+    showPostcards(JSON.parse(new TextDecoder().decode(list)));
+  }
+
+  gate.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    gateButton.disabled = true;
+    gateError.textContent = 'Checking...';
+    try {
+      const data = await fetchBytes('data.enc');
+      const raw = await deriveKey(gateInput.value.trim(), data);
+      await unlock(raw, data);
+      // Remembered until the browser tab is closed.
+      try { sessionStorage.setItem(KEY_STORE, JSON.stringify(Array.from(raw))); } catch {}
+    } catch (err) {
+      gateError.textContent = err.name === 'OperationError'
+        ? "That's not the password."
+        : "The postcards couldn't load. Please try again.";
+      gateInput.select();
+    }
+    gateButton.disabled = false;
+  });
+
+  async function start() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(KEY_STORE));
+      if (saved) {
+        await unlock(new Uint8Array(saved), await fetchBytes('data.enc'));
+        return;
+      }
+    } catch {}
+    gate.hidden = false;
+    gateInput.focus();
+  }
+
+  function showPostcards(sections) {
+  const sectionsContainer = document.getElementById('sections');
+  const grids = [];
+
+  // Photos and videos are downloaded and decrypted only when they're about
+  // to scroll into view. Videos pause again once they scroll out.
+  const mediaObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const media = entry.target.media;
+      media.inView = entry.isIntersecting;
+      if (media.inView) load(media).then(() => playIfInView(media));
+      else if (media.pause) media.pause();
+    });
+  }, { rootMargin: '400px 0px' });
+
+  function playIfInView(media) {
+    if (media.play && media.inView) media.play().catch(() => {});
+  }
+
+  function load(media) {
+    media.loaded ??= (async () => {
+      const plain = await decrypt(await fetchBytes(media.dataset.file), key);
+      media.src = URL.createObjectURL(new Blob([plain], { type: media.dataset.type }));
+      if (media.decode) await media.decode().catch(() => {});
+      if (!media.play) media.alt = 'Travel photo';
+      media.wrap.classList.remove('loading');
+    })().catch(() => { media.loaded = null; });
+    return media.loaded;
+  }
+
+  sections.forEach((section) => {
+    const sectionEl = document.createElement('section');
+    sectionEl.className = 'travel-section';
+
+    const grid = document.createElement('div');
+    grid.className = 'card-grid';
+
+    sectionEl.innerHTML = `
+      <h2 class="section-title">${section.title}</h2>
+      <p class="section-description">${section.description}</p>
+    `;
+    sectionEl.appendChild(grid);
+    sectionsContainer.appendChild(sectionEl);
+    grids.push(grid);
+
+    (section.cards || []).forEach((data) => {
+      const card = document.createElement('div');
+      card.className = data.full ? 'card full' : 'card';
+      card.dataset.caption = data.caption;
+
+      const isVideo = data.type.startsWith('video/');
+      const media = document.createElement(isVideo ? 'video' : 'img');
+      media.dataset.file = data.file;
+      media.dataset.type = data.type;
+      if (isVideo) {
+        media.muted = true;
+        media.loop = true;
+        media.playsInline = true;
+        media.setAttribute('disablepictureinpicture', '');
+        media.setAttribute('disableremoteplayback', '');
+      }
+
+      const mediaWrap = document.createElement('div');
+      mediaWrap.className = 'card-media loading';
+      mediaWrap.appendChild(media);
+      media.wrap = mediaWrap;
+      mediaWrap.media = media;
+      mediaObserver.observe(mediaWrap);
+      card.appendChild(mediaWrap);
+
+      card.addEventListener('click', () => openLightbox(card));
+      grid.appendChild(card);
+    });
+  });
+
+  // Lightbox: click 1 expands the postcard to its full, uncropped size;
+  // click 2 flips it to the caption; click 3 (or the backdrop / Escape)
+  // closes it. The actual <img>/<video> node is moved into the lightbox
+  // and back again on close, rather than cloned, so a playing video
+  // never has to reload.
+  const lightbox = document.getElementById('lightbox');
+  const lightboxFront = lightbox.querySelector('.lightbox-face-front');
+  const lightboxBack = lightbox.querySelector('.lightbox-face-back p');
+  let activeCard = null;
+  let activeMediaWrap = null;
+
+  function openLightbox(card) {
+    activeCard = card;
+    activeMediaWrap = card.querySelector('.card-media');
+    const media = activeMediaWrap.querySelector('img, video');
+
+    lightboxFront.appendChild(media);
+    lightboxBack.innerHTML = card.dataset.caption;
+    lightbox.classList.remove('flipped');
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    if (!activeCard) return;
+    const media = lightboxFront.querySelector('img, video');
+    if (media) activeMediaWrap.appendChild(media);
+    lightbox.classList.remove('open', 'flipped');
+    document.body.style.overflow = '';
+    activeCard = null;
+    activeMediaWrap = null;
+  }
+
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox || e.target.closest('.lightbox-close')) {
+      closeLightbox();
+    } else if (!lightbox.classList.contains('flipped')) {
+      lightbox.classList.add('flipped');
+    } else {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // If a normal card ends up alone on its row (its neighbor moved to
+  // the next row because of a .full card next to it), center it instead
+  // of leaving it pinned to the left edge. Runs per section grid.
+  function centerLoneCards(grid) {
+    const cards = Array.from(grid.querySelectorAll('.card'));
+    cards.forEach((c) => {
+      c.classList.remove('lone');
+      c.style.width = '';
+    });
+
+    const referenceCard = cards.find((c) => !c.classList.contains('full'));
+    if (!referenceCard) return;
+    const referenceWidth = referenceCard.getBoundingClientRect().width;
+
+    const rows = new Map();
+    cards.forEach((c) => {
+      const top = c.offsetTop;
+      if (!rows.has(top)) rows.set(top, []);
+      rows.get(top).push(c);
+    });
+
+    rows.forEach((rowCards) => {
+      if (rowCards.length === 1 && !rowCards[0].classList.contains('full')) {
+        rowCards[0].classList.add('lone');
+        rowCards[0].style.width = `${referenceWidth}px`;
+      }
+    });
+  }
+
+  function centerAllLoneCards() {
+    grids.forEach(centerLoneCards);
+  }
+
+  centerAllLoneCards();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(centerAllLoneCards, 150);
+  });
+  }
+
+  start();
+</script>
+
+</body>
+</html>

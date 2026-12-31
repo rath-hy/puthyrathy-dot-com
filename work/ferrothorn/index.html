@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ferrothorn · Rath Hy</title>
+<script>
+  // Dark unless the visitor picked light before. Runs early so the page doesn't flash.
+  try { if (localStorage.getItem('ferrothorn-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+</script>
+<link rel="stylesheet" href="../../style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400&display=swap">
+<style>
+  /* Calibri Light can't be served from the site (Microsoft license), so it's used where
+     installed. Everyone else gets Lato Light, the closest free match. */
+  @font-face {
+    font-family: "Calibri Light Local";
+    src: local("Calibri Light"), local("Calibri-Light");
+    font-weight: 300;
+  }
+
+  @font-face {
+    font-family: "Calibri Light Local";
+    src: local("Calibri");
+    font-weight: 400;
+  }
+
+  body,
+  body .dm-panel,
+  body .dm-toggle {
+    font-family: "Calibri Light Local", "Lato", sans-serif;
+    font-weight: 300;
+  }
+
+  body .dm-panel a.active { font-weight: 300; }
+
+  :root { color-scheme: dark; }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F8F4EB;
+    --text: #26211B;
+    --text-muted: #6B6358;
+    --accent: #8A6120;
+    --border: #D9D0C0;
+    --card-bg: #FFFDF8;
+  }
+
+  /* The site menu's colors are fixed to dark, so light mode restates them. */
+  [data-theme="light"] .dm-toggle,
+  [data-theme="light"] .dm-panel {
+    background: var(--card-bg);
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  [data-theme="light"] .dm-panel { box-shadow: 0 12px 40px rgba(60, 45, 20, 0.18); }
+  [data-theme="light"] .dm-panel a { color: var(--text-muted); }
+  [data-theme="light"] .dm-panel a:hover,
+  [data-theme="light"] .dm-toggle:hover { color: var(--accent); }
+  [data-theme="light"] .dm-toggle:hover { border-color: var(--accent); }
+
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 64px;
+    z-index: 9998;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-toggle svg { width: 18px; height: 18px; }
+  .theme-toggle .moon,
+  [data-theme="light"] .theme-toggle .sun { display: none; }
+  [data-theme="light"] .theme-toggle .moon { display: block; }
+
+  main {
+    --cell: min(44px, max(34px, 4.4vh), (100vw - 88px) / 7);
+    --week: 28px;
+    max-width: 760px;
+    padding: 36px 16px 80px;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 3.5rem);
+    font-weight: 300;
+    line-height: 1;
+    text-align: center;
+    margin: 0 0 20px;
+  }
+
+  /* The empty column on the right balances the week numbers, so the plot itself is centered. */
+  @media (max-width: 600px) {
+    main { padding-top: 72px; } /* clear the two buttons */
+  }
+
+  .plot {
+    border-collapse: collapse;
+    margin: 0 auto;
+    table-layout: fixed;
+    width: calc(var(--cell) * 7 + var(--week) * 2);
+  }
+
+  .plot th {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 300;
+    padding: 0;
+  }
+
+  .plot thead th { height: 28px; }
+  .plot .week { width: var(--week); }
+
+  .plot td {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    background-size: 100% 100%;
+    image-rendering: pixelated;
+  }
+
+  .plot button {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .plot button:hover { box-shadow: inset 0 0 0 2px rgba(245, 240, 232, 0.6); }
+  .plot button[aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--text); }
+  .plot button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .entries {
+    max-width: 34rem;
+    font-size: 1.1rem;
+    min-height: 15rem;
+    margin: 28px auto 0;
+  }
+
+  .entries h2 {
+    border: 0;
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 1.4rem;
+    font-weight: 400;
+  }
+
+  .entries p { margin: 14px 0 0; }
+  .entries h2 + p { margin: 0 0 6px; }
+  .entries ul { margin: 0; padding-left: 1.2em; }
+  .entries li { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+
+<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode">
+  <svg class="sun" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 5h6v6H5zM7 1h2v2H7zM7 13h2v2H7zM1 7h2v2H1zM13 7h2v2h-2zM3 3h1v1H3zM12 3h1v1h-1zM3 12h1v1H3zM12 12h1v1h-1z"/></svg>
+  <svg class="moon" viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 2h3v1H8v1H7v5h1v1h1v1h4v1h-1v1h-2v1H6v-1H4v-1H3v-2H2V6h1V4h1V3h2z"/></svg>
+</button>
+
+<main>
+  <h1>Ferrothorn</h1>
+
+  <table class="plot" id="plot" aria-label="Log calendar, one row per week"></table>
+
+  <!-- To log a day, add an article with its date. Its square turns to grass. -->
+  <div class="entries" id="entries" aria-live="polite">
+    <article data-date="2026-12-25">
+      <h2>Dec 25</h2>
+      <ul>
+        <li>Divvied up responsibilities with Thomas and Amir</li>
+        <li>Took on talking to previous winners and VCs</li>
+        <li>Read several articles about AI in agriculture</li>
+        <li>Set up this public log to stay accountable</li>
+      </ul>
+      <p>Before today: decided to go all in on this. Everything feels right: my technical and philosophical interests converge, I’m taking the right courses (robotics and deep reinforcement learning), I really like the people on our team, and there’s a straight line to founding a company.</p>
+    </article>
+    <article data-date="2026-12-26">
+      <h2>Dec 26</h2>
+      <p>Wrote emails to ask:</p>
+      <ul>
+        <li>10 previous winners for advice</li>
+        <li>CS 185 and EECS 106B course staff if the competition can be my class project</li>
+        <li>Bonsai Robotics for help finding an Amiga robot to test on</li>
+      </ul>
+    </article>
+    <article data-date="2026-12-27">
+      <h2>Dec 27</h2>
+      <ul>
+        <li>Philosophized about how to run the team</li>
+        <li>Talked with Thomas about how to approach the project</li>
+        <li>Asked Prishaa to put together a contact list of farmers</li>
+        <li>Prepared for our meeting with Rootline Robotics</li>
+        <li>Learned a bit about what we can do with the Amiga robot</li>
+        <li>Looked into what past winners built</li>
+        <li>Read Carnegie Mellon’s final report closely, and wrote to the organizers to ask for more reports</li>
+        <li>Wrote to Berkeley’s career center about a YOLO opportunity</li>
+      </ul>
+    </article>
+    <article data-date="2026-12-28">
+      <h2>Dec 28</h2>
+      <ul>
+        <li>Emailed 109 agricultural researchers to ask for a problem to solve and a farm to test on</li>
+        <li>Heard back from five of them, two with specific ideas for a robot</li>
+        <li>Heard back from a past competitor who now works at Bonsai Robotics, a partner of the competition</li>
+        <li>Reached out to Berkeley’s EMBER Center, and to eight Berkeley grad students and postdocs, for farm problems, collaboration, or mentoring</li>
+        <li>Looked into technology we can access as Berkeley students</li>
+        <li>Researched ideas for robots that work at night</li>
+        <li>Asked the competition organizers about Meta glasses</li>
+        <li>Sent out a form asking for teammates’ resumes</li>
+        <li>Learned that the robot can’t double as my final project in CS 185 or EECS 106B</li>
+        <li>Read <a href="https://www.paulgraham.com/taste.html">relevant</a> Paul Graham essays</li>
+      </ul>
+    </article>
+    <article data-date="2026-12-29">
+      <h2>Dec 29</h2>
+      <ul>
+        <li>Ran a preliminary analysis of our ideas so far with Claude</li>
+        <li>Looked deeper into the plant cutting idea, and discussed it with my uncle</li>
+        <li>Watched several hours of YouTube videos on AI and agriculture</li>
+        <li>Rehearsed for our meeting with Andrew James</li>
+        <li>Practiced enunciation</li>
+      </ul>
+    </article>
+  </div>
+</main>
+
+<script>
+(() => {
+  const FIRST_MONDAY = [2026, 11, 21]; // Dec 21, 2026 (months count from 0)
+  const START = '2026-12-25';          // first day of the log
+  const END = '2027-05-02';            // last day of the competition
+  const DAYS = [['M', 'Monday'], ['T', 'Tuesday'], ['W', 'Wednesday'], ['Th', 'Thursday'],
+                ['F', 'Friday'], ['Sa', 'Saturday'], ['Su', 'Sunday']];
+  const SOIL = [
+    { base: '#6b4a2f', flecks: ['#5e4028', '#785538', '#82603f'] },
+    { base: '#53371f', flecks: ['#472e19', '#5e4027', '#68482d'] },
+  ];
+  const GRASS = [
+    { base: '#5da03a', flecks: ['#4f8d31', '#6cb245'], blade: '#85c955', shade: '#417a28' },
+    { base: '#529434', flecks: ['#45802b', '#60a53d'], blade: '#78bd4b', shade: '#386d22' },
+  ];
+
+  const plot = document.getElementById('plot');
+  const articles = new Map([...document.querySelectorAll('#entries article')].map(a => [a.dataset.date, a]));
+  const latest = [...articles.keys()].sort().pop();
+
+  const dayAt = i => new Date(FIRST_MONDAY[0], FIRST_MONDAY[1], FIRST_MONDAY[2] + i);
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  // One 16 by 16 pixel tile. Seeded, so each square looks the same on every visit.
+  function tile(seed, colors) {
+    let s = seed * 7919 + 17;
+    const rand = n => { s = (s * 48271) % 2147483647; return s % n; };
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 16;
+    const c = canvas.getContext('2d');
+    const px = (x, y, color) => { c.fillStyle = color; c.fillRect(x, y, 1, 1); };
+    c.fillStyle = colors.base;
+    c.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 70; i++) px(rand(16), rand(16), colors.flecks[rand(colors.flecks.length)]);
+    if (colors.blade) {
+      for (let i = 0; i < 9; i++) { // small V-shaped tufts
+        const x = 1 + rand(14), y = 1 + rand(14);
+        px(x - 1, y - 1, colors.blade);
+        px(x + 1, y - 1, colors.blade);
+        px(x, y, colors.blade);
+        px(x, y + 1, colors.shade);
+      }
+    }
+    return `url(${canvas.toDataURL()})`;
+  }
+
+  function select(date) {
+    for (const [d, a] of articles) a.hidden = d !== date;
+    for (const b of plot.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.date === date);
+  }
+
+  const head = plot.createTHead().insertRow();
+  head.innerHTML = '<td class="week" style="width:var(--week);height:auto"></td>'
+    + DAYS.map(([short, long]) => `<th scope="col"><abbr title="${long}" style="text-decoration:none">${short}</abbr></th>`).join('')
+    + '<td class="week" style="width:var(--week);height:auto"></td>';
+
+  const body = plot.createTBody();
+  for (let week = 0; ymd(dayAt(week * 7)) <= END; week++) {
+    const row = body.insertRow();
+    row.innerHTML = `<th scope="row" class="week" aria-label="Week ${week + 1}">${week + 1}</th>`;
+    for (let day = 0; day < 7; day++) {
+      const i = week * 7 + day, date = dayAt(i), key = ymd(date);
+      const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const cell = row.insertCell();
+      if (key < START || key > END) continue;
+      const shade = (week + day) % 2;
+      cell.title = label;
+      cell.style.backgroundImage = tile(i + 1, (articles.has(key) ? GRASS : SOIL)[shade]);
+      if (!articles.has(key)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.date = key;
+      button.setAttribute('aria-label', `Show log entry: ${articles.get(key).querySelector('h2').textContent}`);
+      button.addEventListener('click', () => {
+        select(key);
+        document.getElementById('entries').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+      cell.appendChild(button);
+    }
+  }
+
+  select(latest);
+})();
+</script>
+<script>
+(() => {
+  const root = document.documentElement, button = document.getElementById('theme-toggle');
+  const label = () => button.setAttribute('aria-label', `Switch to ${root.dataset.theme === 'light' ? 'dark' : 'light'} mode`);
+  button.addEventListener('click', () => {
+    const light = root.dataset.theme !== 'light';
+    if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    try { localStorage.setItem('ferrothorn-theme', light ? 'light' : 'dark'); } catch (e) {}
+    label();
+  });
+  label();
+})();
+</script>
+<script src="../menu.js"></script>
+
+</body>
+</html>
