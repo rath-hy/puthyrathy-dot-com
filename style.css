@@ -285,6 +285,19 @@ p {
   text-align: center;
 }
 
+.gate-gif {
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.gate-joke {
+  font-family: 'EB Garamond', serif;
+  font-size: 1.4rem;
+  margin: 16px 0 24px;
+}
+
 .gate label {
   display: block;
   margin-bottom: 16px;
