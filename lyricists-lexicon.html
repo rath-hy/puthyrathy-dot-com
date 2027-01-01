@@ -8,19 +8,6 @@
 </head>
 <body>
 
-<header class="site-header">
-  <nav class="nav">
-    <a href="index.html" class="nav-name">ហ៊ី ពុទ្ធីរតន៍</a>
-    <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <ul class="nav-links">
-      <li><a href="index.html">Home</a></li>
-      <li><a href="writing.html">Writing</a></li>
-      <li><a href="postcards.html">Postcards</a></li>
-      <li><a href="work/index.html" class="active">Work</a></li>
-    </ul>
-  </nav>
-</header>
-
 <main>
   <h1>Lyricist's Lexicon</h1>
   <p>
@@ -41,14 +28,7 @@
   
 </main>
 
-<script>
-  const toggle = document.querySelector('.nav-toggle');
-  const links = document.querySelector('.nav-links');
-  toggle.addEventListener('click', () => {
-    const open = links.classList.toggle('open');
-    toggle.setAttribute('aria-expanded', open);
-  });
-</script>
+<script src="work/menu.js"></script>
 
 </body>
 </html>
