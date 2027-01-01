@@ -30,7 +30,7 @@
     border-top: 1px solid var(--border);
   }
 
-  .work-list a,
+  .work-list li > a,
   .work-list .soon {
     display: grid;
     grid-template-columns: 10rem 1fr;
@@ -40,11 +40,11 @@
     color: var(--text);
   }
 
-  .work-list a:hover {
+  .work-list li > a:hover {
     text-decoration: none;
   }
 
-  .work-list a:hover .work-name {
+  .work-list li > a:hover .work-name {
     color: var(--accent);
   }
 
@@ -65,15 +65,32 @@
     font-size: 0.95rem;
   }
 
+  /* A second link under an entry, such as an article about it. */
+  .work-list .has-more > a {
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+
+  .work-more {
+    margin: 0;
+    padding: 0 0 20px calc(10rem + 24px);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem;
+  }
+
   .soon .work-name,
   .soon .work-blurb {
     color: var(--text-muted);
   }
 
   @media (max-width: 600px) {
-    .work-list a,
+    .work-list li > a,
     .work-list .soon {
       grid-template-columns: 1fr;
+    }
+
+    .work-more {
+      padding-left: 0;
     }
 
     .work-blurb {
@@ -107,6 +124,14 @@
         <span class="work-name">Blastoise</span>
         <span class="work-blurb">An autonomous water turret that finds its target with a camera, aims with PID control and fires pressurized water.</span>
       </a>
+    </li>
+    <li class="has-more">
+      <a href="../lyricists-lexicon.html">
+        <span class="work-when">Summer 2024</span>
+        <span class="work-name">Lyricist's Lexicon</span>
+        <span class="work-blurb">A pair of Khmer dictionaries for poets and songwriters, one of rhymes and one of consonance, built with code.</span>
+      </a>
+      <p class="work-more"><a href="https://rathhy.substack.com/p/the-story-of-the-lyricists-lexicon" target="_blank" rel="noopener">Read how I made it on Substack</a></p>
     </li>
   </ul>
 </main>
