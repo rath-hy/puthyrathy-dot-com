@@ -11,7 +11,6 @@
 
   const links = [
     ['Home', new URL('index.html', site)],
-    ["Lyricist's Lexicon", new URL('lyricists-lexicon.html', site)],
     ['Writing', new URL('writing.html', site)],
     ['Postcards', new URL('postcards.html', site)],
     ['Work', new URL('index.html', work)],
